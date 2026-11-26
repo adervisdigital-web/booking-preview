@@ -195,6 +195,12 @@
       const l = d.rows.filter(r => dg.length >= 4 ? r.phone.includes(dg.slice(-10)) : t.length >= 2 && (r.name || '').toLowerCase().includes(t));
       return l.sort((a, b) => a.start_h - b.start_h).slice(0, 40).map(r => ({ ...adm(r), hall: hallName(r.hall_id) })); }
     // 26.11 отчёт директора в превью: к броням превью добавляем вымышленную историю за 120 дней назад (не сохраняется)
+    // 26.11 «Настройки» в превью: правила хранятся в браузере, пароль превью не меняется
+    if (path === 'admin/settings') { d.rules = d.rules || { cancelHours: 3, prepay: 1000, askAfterVisit: true, waitlist: true };
+      if (method === 'POST') { const n = +body.cancelHours, pp = +body.prepay; if (!(n >= 0 && n <= 72)) throw new E(400, 'bad_rule', 'Срок отмены — от 0 до 72 часов'); if (!(pp >= 100 && pp <= 100000)) throw new E(400, 'bad_rule', 'Предоплата по умолчанию — от 100 до 100 000 ₽');
+        d.rules = { cancelHours: n, prepay: pp, askAfterVisit: !!body.askAfterVisit, waitlist: !!body.waitlist }; save(d); return { rules: d.rules }; }
+      return { rules: d.rules, me: { name: 'Администратор', login: 'admin' }, admins: [{ id: 1, name: 'Администратор', login: 'admin' }] }; }
+    if (path === 'admin/password') throw new E(400, 'preview', 'В превью пароль не меняется — это демонстрация');
     if (path === 'admin/director') {
       const d0 = dayNoOf(q.get('from')), d1 = dayNoOf(q.get('to')), days = d1 - d0 + 1, a = stamp(d0, 0), z = stamp(d1, HOURS), pa = stamp(d0 - days, 0);
       const hist = []; let x = 7919; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, nm = ['Мария', 'Денис', 'Анна', 'Кирилл', 'Игорь', 'Елена', 'Корпоратив', 'Вечеринка'];

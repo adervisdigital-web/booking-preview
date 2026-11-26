@@ -167,15 +167,17 @@
   }
   // 20.11 приложение: заявки уведомлением на телефон администратора, кнопка установки на экран
   async function drawPush() {
-    const P = window.CHP_PWA, b = $('pushBtn'), a = $('appBtn'); if (!P || !b) return;
-    a.hidden = !P.canInstall();
-    if (P.needsInstallForPush()) { b.hidden = false; b.textContent = 'Уведомления: сначала установите на экран'; return; }
+    // 26.11 в «Настройках»: переключатель «Уведомления о заявках» и кнопка «Установить»
+    const P = window.CHP_PWA, b = $('pushBtn'), a = $('appBtn'), row = $('pushRow'), hint = $('pushHint'); if (!b) return;
+    if (!P) { row.hidden = true; $('appRow').hidden = true; return; }
+    a.hidden = !P.canInstall(); $('appRow').hidden = !P.canInstall();
+    if (P.needsInstallForPush()) { row.hidden = false; b.setAttribute('aria-checked', 'false'); hint.textContent = 'На iPhone сначала установите кабинет на экран «Домой» (строка ниже)'; return; }
     const st = await P.pushState().catch(() => 'unsupported');
-    b.hidden = st === 'unsupported';
-    b.textContent = st === 'on' ? 'Заявки на телефон: вкл' : st === 'denied' ? 'Уведомления запрещены в браузере' : 'Заявки на телефон: включить';
+    row.hidden = st === 'unsupported'; b.setAttribute('aria-checked', String(st === 'on'));
+    hint.textContent = st === 'denied' ? 'Уведомления запрещены в настройках браузера: разрешите их для этого сайта' : st === 'on' ? 'Включены: новые заявки приходят на это устройство' : 'Новые заявки придут уведомлением, подтвердить можно прямо из него';
   }
   if (window.CHP_PWA) window.CHP_PWA.onChange(drawPush);
-  function drawSound() { drawPush(); $('snd').textContent = S.sound ? '🔔 Звук заявок: вкл' : '🔕 Звук заявок: выкл'; }
+  function drawSound() { drawPush(); $('snd').setAttribute('aria-checked', String(!!S.sound)); }
 
   function drawCb(list) {
     const open = list.filter(c => !c.done_at);
@@ -454,7 +456,7 @@
     const src = r.sources, srcT = Math.max(1, src.site.sum + src.phone.sum);
     const f = r.funnel, fT = f ? Math.max(1, f.views) : 1;
     // 26.11 «Аналитика» (бывший «Отчёт директора»): вкладки «Брони и выручка» и «Сайт» (бывшая «Статистика сайта»), общий период
-    const head = `<header class="dhd"><div><p class="dk">Аналитика</p><h2>${E(label)}</h2>${DIR.tab === 'money' ? future : ''}</div>
+    const head = `${navIn('an')}<header class="dhd"><div><p class="dk">Аналитика</p><h2>${E(label)}</h2>${DIR.tab === 'money' ? future : ''}</div>
         <div class="dctl"><div class="seg sm">${[['week', 'Неделя'], ['month', 'Месяц'], ['quarter', 'Квартал']].map(([k, t]) => `<button type="button" data-dkind="${k}" class="${DIR.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
           <button type="button" class="dnav" data-dshift="-1" aria-label="Предыдущий период">‹</button><button type="button" class="dnav" data-dshift="1" aria-label="Следующий период">›</button>
           ${DIR.tab === 'money' ? `<button type="button" class="dcsv" data-dcsv="${from}|${to}">Выгрузить в таблицу</button>` : ''}<button type="button" class="dx" data-dclose aria-label="Закрыть">×</button></div></header>
@@ -509,14 +511,47 @@
   document.addEventListener('pointermove', ev => { const t = ev.target.closest && ev.target.closest('#dir [data-tip]'), tip = $('ctip');
     if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false;
     const w = tip.offsetWidth; tip.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, ev.clientX - w / 2))}px`; tip.style.top = `${Math.max(8, ev.clientY - tip.offsetHeight - 14)}px`; });
-  const dirClose = () => { $('dir').hidden = true; $('ctip').hidden = true; document.body.classList.remove('diron'); };
+  const dirClose = () => { $('dir').hidden = true; $('ctip').hidden = true; document.body.classList.remove('diron'); secMark('day'); };
+
+  // ---------- 26.11 разделы кабинета и «Настройки» ----------
+  // та же панель разделов в шапке «Аналитики» и «Настроек» (на компьютере экран перекрывает основную шапку)
+  const navIn = cur => `<nav class="anav in" aria-label="Разделы кабинета">${$('anav').innerHTML.replace(/ aria-current="page"/g, '').replace(`data-sec="${cur}"`, `data-sec="${cur}" aria-current="page"`).replace(/ id="repBtn"/, '')}</nav>`;
+  const secMark = k => document.querySelectorAll('#anav [data-sec]').forEach(b => { if (b.dataset.sec === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const markView = () => document.querySelectorAll('#viewSeg [data-defview]').forEach(b => b.classList.toggle('on', b.dataset.defview === S.view));
+  let RULES = null;
+  function rulesFill(r) { RULES = r; $('rCancel').value = String(r.cancelHours); if (![...$('rCancel').options].some(o => o.value === String(r.cancelHours))) $('rCancel').add(new Option(`${r.cancelHours} ч`, String(r.cancelHours)), null), $('rCancel').value = String(r.cancelHours);
+    $('rPrepay').value = r.prepay; $('rAsk').setAttribute('aria-checked', String(!!r.askAfterVisit)); $('rWait').setAttribute('aria-checked', String(!!r.waitlist)); $('rSave').disabled = true; }
+  const rulesNow = () => ({ cancelHours: +$('rCancel').value, prepay: +$('rPrepay').value, askAfterVisit: $('rAsk').getAttribute('aria-checked') === 'true', waitlist: $('rWait').getAttribute('aria-checked') === 'true' });
+  function rulesDirty() { const a = rulesNow(); $('rSave').disabled = !RULES || Object.keys(a).every(k => a[k] === RULES[k]); $('rMsg').textContent = $('rSave').disabled ? '' : 'Есть несохранённые изменения'; $('rMsg').className = 'smsg'; }
+  async function setOpen() {
+    const el = $('set'); el.hidden = false; document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
+    const ni = el.querySelector('.anav.in'); if (ni) ni.outerHTML = navIn('set'); else el.querySelector('.swrap').insertAdjacentHTML('afterbegin', navIn('set'));
+    try { const s = await api('/settings'); rulesFill(s.rules); $('accName').textContent = s.me.name; $('accLogin').textContent = `Вход: ${s.me.login}`;
+      $('admList').innerHTML = s.admins.map(a => `<li><b>${E(a.name)}</b><span>${E(a.login)}</span>${a.login === s.me.login ? '<em>это вы</em>' : ''}</li>`).join(''); }
+    catch (e) { onErr(e); }
+  }
+  function setClose() { if ($('set').hidden) return; if (!$('rSave').disabled && !confirm('Правила брони изменены, но не сохранены. Закрыть без сохранения?')) return; $('set').hidden = true; document.body.classList.remove('diron'); secMark('day'); }
+  $('rulesForm').addEventListener('input', rulesDirty); $('rulesForm').addEventListener('change', rulesDirty);
+  $('rulesForm').addEventListener('submit', async ev => { ev.preventDefault(); const a = rulesNow();
+    try { const r = await api('/settings', a); rulesFill(r.rules); C.sbp && (C.sbp.prepay = r.rules.prepay); $('rMsg').textContent = 'Сохранено. На сайте уже действует.'; $('rMsg').className = 'smsg ok'; }
+    catch (e) { $('rMsg').textContent = e.message; $('rMsg').className = 'smsg bad'; } });
+  $('pwForm').addEventListener('submit', async ev => { ev.preventDefault(); const er = $('pwErr'); er.textContent = '';
+    if ($('pwNew').value.length < 10) { er.textContent = 'Новый пароль — не короче 10 символов'; return; }
+    if ($('pwNew').value !== $('pwNew2').value) { er.textContent = 'Новые пароли не совпадают'; return; }
+    try { const r = await api('/password', { old: $('pwOld').value, new: $('pwNew').value }); $('pwForm').reset(); toast('Пароль изменён', r.closed ? `На других устройствах (${r.closed}) нужно войти заново` : 'Используйте его при следующем входе'); }
+    catch (e) { er.textContent = e.message; } });
+  document.querySelectorAll('.snav a').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); const t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 
   // ---------- клики ----------
   document.addEventListener('click', async ev => {
     const t = ev.target;
     if (!t.closest('#qres') && !t.closest('#q')) $('qres').hidden = true;
     // 26.11 меню «Ещё»: закрывается по клику мимо и после выбора пункта
-    if ($('more').open && (!t.closest('#more') || t.closest('.tools button, .tools a'))) $('more').open = false;
+    // 26.11 разделы кабинета: Расписание / Аналитика / Настройки
+    { const sec = t.closest('[data-sec]'); if (sec) { const k = sec.dataset.sec; if (k === 'day') { dirClose(); setClose(); return; } if (k === 'an') { setClose(); DIR.anchor = null; secMark('an'); return dirOpen(); } dirClose(); return setOpen(); } }
+    if (t.closest('[data-sclose]')) return setClose();
+    { const dv = t.closest('[data-defview]'); if (dv) { S.view = dv.dataset.defview; store.set('view', S.view); markView(); draw(); return; } }
+    if (t.closest('#rAsk') || t.closest('#rWait')) { const b = t.closest('.sw'); b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); rulesDirty(); return; }
     if (t.closest('#kReqBtn')) { const r = document.querySelector('.sb-req'); r.scrollIntoView({ behavior: 'smooth', block: 'start' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); return; }
     if (t.closest('#tourBtn')) return tour.start();
     let el;
@@ -576,7 +611,7 @@
     if ((el = t.closest('[data-rvsave]'))) { try { await api(`/reviews/${el.dataset.rvsave}/reply`, { reply: $('rvReply').value }); closeDlg(); drawRv(await api('/reviews')); toast('Ответ сохранён'); } catch (e) { onErr(e); } return; }
     if ((el = t.closest('[data-cb]'))) { try { await api(`/callbacks/${el.dataset.cb}/done`, {}); drawCb(await api('/callbacks')); toast('Отмечено'); } catch (e) { onErr(e); } return; }
     if ((el = t.closest('[data-rep]'))) return reportDlg(el.dataset.rep);
-    if (t.closest('#repBtn')) { DIR.anchor = null; return dirOpen(); }
+    if (t.closest('#repBtn')) return;
     if (t.closest('[data-dclose]')) return dirClose();
     if ((el = t.closest('[data-dtab]'))) { DIR.tab = el.dataset.dtab; store.set('dirTab', DIR.tab); return dirOpen(); }
     if ((el = t.closest('[data-dkind]'))) { DIR.kind = el.dataset.dkind; store.set('dirKind', DIR.kind); return dirOpen(); }
@@ -634,6 +669,7 @@
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('qres').hidden = true; if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('#dlg') && $('fErr') && ev.target.tagName === 'INPUT') saveBook(); });
   // 26.11 горячие клавиши (на компьютере): / поиск, N новая бронь, ←/→ дни, T сегодня, G сетка/список; русская раскладка тоже
   document.addEventListener('keydown', ev => {
+    if (!$('set').hidden) { if (ev.key === 'Escape' && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) setClose(); return; }
     if (!$('dir').hidden) { if (ev.key === 'Escape') dirClose(); else if (ev.key === 'ArrowLeft') dirShift(-1); else if (ev.key === 'ArrowRight') dirShift(1); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey || $('app').hidden || $('dlg').open || tour.on) return;
     const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
@@ -652,7 +688,7 @@
 
   // ---------- 26.11 обучение администратора: экскурсия по кабинету по шагам (Артём: «чтобы прошёл по шагам, что где находится») ----------
   // Подсвечивает место на странице, рядом карточка с объяснением. Шаги, чьих мест сейчас не видно (например, «Сейчас в залах» ночью), пропускаются.
-  // Первый вход — запускается сама; повторить — «Ещё» → «Обучение».
+  // Первый вход — запускается сама; повторить — «Настройки» → «Помощь» → «Обучение».
   const tour = (() => {
     const mob = () => innerWidth <= 1000;
     const STEPS = [
@@ -669,8 +705,8 @@
       { s: '.qs', t: 'Поиск', d: 'Найти бронь по телефону (хватит последних 4 цифр) или по имени.' },
       { s: '.sb-cb', t: 'Перезвонить', d: 'Гости, которые попросили звонок, часто с пометкой, какой зал смотрели. Позвонили — нажмите «Перезвонили».' },
       { s: '.sb-wl', t: 'Лист ожидания', d: 'Кто ждёт занятое время. Если бронь отменят, гостю придёт сообщение сам. Если у гостя не включены уведомления, здесь будет написано: позвоните.' },
-      { s: '#more', t: 'Ещё', d: 'Аналитика — выручка, загрузка залов и статистика сайта за неделю, месяц или квартал. Ещё выгрузка в таблицу, звук заявок и уведомления о заявках на телефон, памятка. Здесь же можно пройти это обучение заново.' },
-      { t: 'Готово', d: 'Совет: в меню «Ещё» включите «Заявки на телефон» — новые заявки будут приходить уведомлением, подтвердить можно прямо из него.' }
+      { s: '#anav', t: 'Разделы кабинета', d: '«Расписание» — работа на день. «Аналитика» — выручка, загрузка залов и статистика сайта за неделю, месяц или квартал. «Настройки» — звук и уведомления о заявках, правила брони для сайта, смена пароля, это обучение и справка.' },
+      { t: 'Готово', d: 'Совет: в «Настройках» включите «Уведомления о заявках» — новые заявки будут приходить на телефон, подтвердить можно прямо из уведомления.' }
     ];
     let i = 0, on = false, box, spot, steps = [];
     const val = v => typeof v === 'function' ? v() : v;
@@ -696,7 +732,7 @@
     }
     function end() { on = false; store.set('tour', 1); box.remove(); spot.remove(); removeEventListener('resize', place); removeEventListener('scroll', place, true); }
     function start() {
-      if (on) return; if ($('more').open) $('more').open = false;
+      if (on) return; setClose(); dirClose();
       steps = STEPS.filter(visible); on = true; i = 0;
       spot = Object.assign(document.createElement('div'), { className: 'tourspot' }); box = Object.assign(document.createElement('div'), { className: 'tourbox' });
       box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Обучение');
@@ -712,7 +748,7 @@
   })();
 
   let timer;
-  function showLogin() { clearInterval(timer); $('app').hidden = true; $('login').hidden = false; }
+  function showLogin() { clearInterval(timer); $('app').hidden = true; $('login').hidden = false; $('set').hidden = true; $('dir').hidden = true; document.body.classList.remove('diron'); }
   function showApp(name) {
     $('login').hidden = true; $('app').hidden = false; $('who').textContent = name; drawClock();
     S.date = S.date || C.today; $('pick').value = S.date; S.seen = null; drawSound();

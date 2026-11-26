@@ -370,11 +370,11 @@
       if (!b) cls += sel ? (!inSel(i - 1) ? ' rs' : '') + (!inSel(i + 1) ? ' re' : '') : (!free(i - 1) || inSel(i - 1) ? ' rs' : '') + (!free(i + 1) || inSel(i + 1) ? ' re' : '');
       if (night(i)) cls += ' n'; if (st.date === C.today && i === day.past && day.past > 0) cls += ' now';
       // 25.11: занятый час нажимается — «сообщить, если освободится» (лист ожидания); прошедший — нет
-      return `<button type="button" class="sl${cls}" data-id="${x.id}" data-i="${i}"${past ? ' disabled' : ''}${b && !past ? ' data-wait title="Занято. Нажмите, чтобы мы сообщили, если освободится"' : ''} aria-label="${hh(i)}:00, ${past ? 'прошло' : b ? 'занято, можно встать в лист ожидания' : sel ? 'выбрано' : 'свободно'}">${hh(i)}:00</button>`; };
+      return `<button type="button" class="sl${cls}" data-id="${x.id}" data-i="${i}"${past ? ' disabled' : ''}${b && !past && C.waitlist !== false ? ' data-wait title="Занято. Нажмите, чтобы мы сообщили, если освободится"' : ''} aria-label="${hh(i)}:00, ${past ? 'прошло' : b ? 'занято, можно встать в лист ожидания' : sel ? 'выбрано' : 'свободно'}">${hh(i)}:00</button>`; };
     const n = mine ? st.sel.b - st.sel.a + 1 : 0;
     $('picker').innerHTML = `<div class="pkbody">${rowsH.map(([a, b]) => `<div class="pkrow"><span class="pkl">${PARTS(a)}</span><div class="pkcells">${Array.from({ length: b - a }, (_, k) => cell(a + k)).join('')}</div></div>`).join('')}
       <div class="hint pkhint"><em>свободно</em><em class="n">ночь</em><em class="b">занято</em><em class="s">ваш выбор</em></div>
-      ${Array.from({ length: C.hours }, (_, k) => k).some(k => k >= day.past && taken(x.id, k)) ? '<p class="pkwait">Нужное время занято? Нажмите на него: сообщим, если освободится.</p>' : ''}</div>
+      ${Array.from({ length: C.hours }, (_, k) => k).some(k => k >= day.past && taken(x.id, k)) && C.waitlist !== false ? '<p class="pkwait">Нужное время занято? Нажмите на него: сообщим, если освободится.</p>' : ''}</div>
       ${mine ? `<div class="durrow"><span class="pl">Сколько часов</span>
         <div class="stepper"><button type="button" data-adj="-1" aria-label="На час меньше">−</button><output>${n} ч</output><button type="button" data-adj="1" aria-label="На час больше">+</button></div>
         <button type="button" class="chip${st.sel.b === C.hours - 1 ? ' on' : ''}" data-tomorning>до утра</button><span class="durend">${hh(st.sel.a)}:00 → ${hh(st.sel.b + 1)}:00</span></div>` : ''}

@@ -583,3 +583,63 @@ body.diron{overflow:hidden}
 .dfun i.r{background:#e8222e}
 .dfun b small{font-weight:500;color:var(--mut)}
 .dcard>.dh3+.dfun,.dcard>.dh3+.dstack,.dcard>.dh3+.dbig2,.dcard>.dh3+.dloss{margin-top:14px}
+
+/* ===================== 26.11 навигация кабинета и «Настройки» (Артём: «раздел с настройками, правильное написание, удобная навигация») ===================== */
+.anav{display:flex;gap:2px;padding:3px;border:1px solid var(--ln);border-radius:6px;background:var(--g1)}
+.anav button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:4px;background:none;color:var(--mut);font:600 13.5px 'Golos Text',sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.anav button:hover{color:#fff;background:var(--g2)}
+.anav button[aria-current="page"]{background:var(--g3);color:#fff;box-shadow:inset 0 -2px 0 #e8222e}
+.anav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.set .swrap{max-width:900px}
+.snav{position:sticky;top:0;z-index:2;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 6px;padding:8px 0;background:linear-gradient(#09090c 80%,transparent)}
+.snav a{flex:none;padding:8px 14px;border-radius:4px;border:1px solid var(--ln);color:#cfccd6;text-decoration:none;font-size:13px;font-weight:600}
+.snav a:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+.sgrp{margin-top:18px;padding:18px 20px 8px;border:1px solid var(--ln);border-radius:6px;background:var(--g1);scroll-margin-top:60px}
+.sgrp h3{margin:0;font:700 15px Unbounded;text-transform:uppercase;letter-spacing:-.01em}
+.sdesc{margin:4px 0 6px;font-size:13px;color:var(--mut)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--ln)}
+.sgrp h3+.srow,.sdesc+.srow,.sdesc+form .srow:first-child{border-top:0}
+.srow[hidden]{display:none}
+.srow>div:first-child{min-width:0}
+.srow b{display:block;font-size:14.5px;font-weight:600;color:#fff}
+.srow span{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.sw{position:relative;flex:none;width:48px;height:28px;border-radius:14px;border:0;background:#2c2c36;cursor:pointer;transition:background .2s}
+.sw i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sw[aria-checked="true"]{background:#22c574}.sw[aria-checked="true"] i{transform:translateX(20px)}
+.sw:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 16px;border-radius:4px;border:1px solid rgba(255,255,255,.2);background:var(--g2);color:#fff;font-weight:600;font-size:13.5px;text-decoration:none;cursor:pointer}
+.sbtn:hover{border-color:rgba(255,255,255,.45)}
+.sbtn.ghost{color:#ff8a92;border-color:rgba(255,75,85,.4);background:none}
+.sbtn[hidden]{display:none}
+.sinp{flex:none;min-height:40px;padding:0 10px;border-radius:4px;border:1px solid rgba(255,255,255,.18);background:var(--g2);color:#fff;font:600 14px 'Golos Text',sans-serif;color-scheme:dark}
+.sinp.sum{display:inline-flex;align-items:center;gap:6px}.sinp.sum input{width:90px;border:0;background:none;color:#fff;font:inherit;outline:0}.sinp.sum span{margin:0;color:var(--mut)}
+.sactions{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 0 10px;border-top:1px solid var(--ln)}
+.sactions .btn{min-height:42px;padding:0 18px;border-radius:4px}
+.sactions .btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.smsg{margin:0;font-size:13px;color:var(--amb)}.smsg.ok{color:#5ee39a}.smsg.bad{color:#ff8a92}
+.spw{display:flex;flex-direction:column;gap:8px;max-width:420px;padding:14px 0;border-top:1px solid var(--ln)}
+.spw>b{font-size:14.5px}.shint{font-size:12.5px;color:var(--mut);line-height:1.45}
+.spw .btn{align-self:flex-start;min-height:42px;padding:0 18px;border-radius:4px}
+.sadm{padding:14px 0;border-top:1px solid var(--ln)}
+.sadm>b{font-size:14.5px}
+.sadm ul{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sadm li{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.sadm li span{color:var(--mut)}.sadm li em{font-style:normal;font-size:11.5px;font-weight:700;color:#5ee39a}
+.skeys{padding:14px 0;border-top:1px solid var(--ln)}
+.skeys>b{font-size:14.5px}
+.skeys dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 20px;margin:10px 0 0}
+.skeys dl div{display:flex;align-items:center;gap:10px}.skeys dt{min-width:52px}.skeys dd{margin:0;font-size:13px;color:#cfccd6}
+@media (max-width:1000px){
+  .anav{position:fixed;left:0;right:0;bottom:0;z-index:70;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--ln);border-radius:0;background:rgba(12,12,15,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .anav button{flex:1;flex-direction:column;gap:3px;min-height:52px;padding:4px 0;font-size:11.5px}
+  .anav button[aria-current="page"]{background:none;box-shadow:none;color:#fff}
+  .anav button[aria-current="page"] svg{color:#ff4b55}
+  .anav svg{width:22px;height:22px}
+  .fab{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+  .admin{padding-bottom:80px}
+  .dir{bottom:calc(64px + env(safe-area-inset-bottom))}
+  .srow{flex-wrap:wrap}
+  .sgrp{padding:16px 14px 6px}
+}
+.anav.in{width:max-content;margin:0 0 18px}
+@media (max-width:1000px){ .anav.in{display:none} }
