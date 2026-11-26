@@ -515,7 +515,8 @@
 
   // ---------- 26.11 разделы кабинета и «Настройки» ----------
   // та же панель разделов в шапке «Аналитики» и «Настроек» (на компьютере экран перекрывает основную шапку)
-  const navIn = cur => `<nav class="anav in" aria-label="Разделы кабинета">${$('anav').innerHTML.replace(/ aria-current="page"/g, '').replace(`data-sec="${cur}"`, `data-sec="${cur}" aria-current="page"`).replace(/ id="repBtn"/, '')}</nav>`;
+  // 26.11 общий каркас разделов: та же шапка (логотип, название, разделы), что и в «Расписании», в том же месте
+  const navIn = cur => `<div class="ah ovh"><img class="alogo" src="${E(document.querySelector('.am .alogo')?.getAttribute('src') || '')}" alt="" width="40" height="37"><div class="brand sm">${E(C.name)}</div><nav class="anav in" aria-label="Разделы кабинета">${$('anav').innerHTML.replace(/ aria-current="page"/g, '').replace(`data-sec="${cur}"`, `data-sec="${cur}" aria-current="page"`).replace(/ id="repBtn"/, '')}</nav></div>`;
   const secMark = k => document.querySelectorAll('#anav [data-sec]').forEach(b => { if (b.dataset.sec === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const markView = () => document.querySelectorAll('#viewSeg [data-defview]').forEach(b => b.classList.toggle('on', b.dataset.defview === S.view));
   let RULES = null;
@@ -525,7 +526,7 @@
   function rulesDirty() { const a = rulesNow(); $('rSave').disabled = !RULES || Object.keys(a).every(k => a[k] === RULES[k]); $('rMsg').textContent = $('rSave').disabled ? '' : 'Есть несохранённые изменения'; $('rMsg').className = 'smsg'; }
   async function setOpen() {
     const el = $('set'); el.hidden = false; document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
-    const ni = el.querySelector('.anav.in'); if (ni) ni.outerHTML = navIn('set'); else el.querySelector('.swrap').insertAdjacentHTML('afterbegin', navIn('set'));
+    const ni = el.querySelector('.ovh'); if (ni) ni.outerHTML = navIn('set'); else el.querySelector('.swrap').insertAdjacentHTML('afterbegin', navIn('set'));
     try { const s = await api('/settings'); rulesFill(s.rules); $('accName').textContent = s.me.name; $('accLogin').textContent = `Вход: ${s.me.login}`;
       $('admList').innerHTML = s.admins.map(a => `<li><b>${E(a.name)}</b><span>${E(a.login)}</span>${a.login === s.me.login ? '<em>это вы</em>' : ''}</li>`).join(''); }
     catch (e) { onErr(e); }
