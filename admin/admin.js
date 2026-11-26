@@ -57,9 +57,10 @@
   // ---------- «Сейчас»: что происходит в каждом зале в эту минуту ----------
   function drawNow() {
     const i = nowIdx(), el = $('now');
-    if (i < 0 || i >= C.hours) { el.hidden = true; return; }
+    if (i < 0 || i >= C.hours) { el.hidden = true; $('kFree').textContent = '—'; return; }
     el.hidden = false;
     const freeNow = [];
+    // 26.11 одним рядом: занятые, «скоро бронь» и свободные залы (у свободных — «+ записать»)
     const tiles = C.halls.map(x => {
       const l = S.day.bookings.filter(b => b.hall_id === x.id && b.status === 'confirmed');
       const cur = l.find(b => i >= b.start && i < b.start + b.hours), next = l.filter(b => b.start > i).sort((a, b) => a.start - b.start)[0];
@@ -70,10 +71,11 @@
       }
       const soon = next && next.start === i + 1;
       // 26.11 «до закрытия» у всех десяти — шум; час пишем, только если зал свободен не до конца дня
-      if (!soon) { freeNow.push(`<button type="button" class="fchip" data-new="${x.id}" data-i="${i}">${E(x.name)}${next ? `<small>до ${hh(next.start)}:00</small>` : ''}</button>`); return ''; }
+      if (!soon) { freeNow.push(x.id); return `<button type="button" class="nw free" data-new="${x.id}" data-i="${i}" title="Записать гостя в ${E(x.name)} с ${hh(i)}:00"><b>${E(x.name)}</b><span>${next ? `свободен до ${hh(next.start)}:00` : 'свободен до закрытия'}</span><em>+ записать</em></button>`; }
       return `<button type="button" class="nw free soon" data-new="${x.id}" data-i="${i}"><b>${E(x.name)}</b><span>свободен до ${hh(next.start)}:00</span><em>в ${hh(next.start)}:00 ${E(next.name || 'бронь')}</em></button>`;
     }).join('');
-    $('nowList').innerHTML = (tiles || '') + (freeNow.length ? `<div class="fnow"><i>Свободны сейчас${freeNow.length === C.halls.length ? ' все залы' : ''} · нажмите, чтобы записать гостя</i>${freeNow.join('')}</div>` : '');
+    $('nowList').innerHTML = tiles;
+    $('kFree').textContent = freeNow.length ? `${freeNow.length} из ${C.halls.length}` : 'все заняты';
   }
 
   // ---------- список дня ----------
@@ -94,17 +96,31 @@
     const conf = d.bookings.filter(b => b.status === 'confirmed');
     $('kReq').textContent = wait.length; $('sReq').textContent = d.pending.length; $('kB').textContent = conf.length;
     $('kSum').textContent = rub(conf.filter(b => b.visit !== 'noshow').reduce((s, b) => s + b.total, 0));
+    // 26.11 загрузка: занятые часы подтверждённых броней от всех часов всех залов за день
+    const load = Math.round(conf.filter(b => b.visit !== 'noshow').reduce((s, b) => s + b.hours, 0) / (C.halls.length * C.hours) * 100);
+    $('kLoad').textContent = `${load}%`; $('kLoadBar').style.width = `${Math.min(100, load)}%`;
+    $('kReqBtn').classList.toggle('hot', wait.length > 0);
     document.title = wait.length ? `(${wait.length}) Брони: кабинет` : 'Брони: кабинет';
     $('dTitle').textContent = `${dayLabel(S.date)}${S.date === C.today || S.date === addDays(C.today, 1) ? `, ${dayShort(S.date).split(', ')[1]}` : ''}`;
     drawNow();
     $('vList').classList.toggle('on', S.view === 'list'); $('vGrid').classList.toggle('on', S.view === 'grid');
     $('list').hidden = S.view !== 'list'; $('gridBox').hidden = S.view !== 'grid';
     if (S.view === 'list') drawList();
-    else $('grid').innerHTML = `<div class="hrs"><span></span><div class="hh" style="grid-template-columns:${cols}">${Array.from({ length: C.hours }, (_, i) => `<span>${hh(i)}</span>`).join('')}</div></div>` +
-      C.halls.map(x => `<div class="gr"><div class="n">${E(x.name)}<i>${rub(x.price)}/ч</i></div><div class="cells" style="grid-template-columns:${cols}">
-        ${Array.from({ length: C.hours }, (_, i) => `<div class="cell${i < d.past - 1 ? ' past' : ''}" data-h="${x.id}" data-i="${i}"></div>`).join('')}
-        ${d.bookings.filter(b => b.hall_id === x.id).map(b => `<button type="button" class="bk ${cls(b)}${b.visit === 'arrived' ? ' in' : b.visit === 'noshow' ? ' ns' : ''}" data-b="${b.id}" style="left:${b.start / C.hours * 100}%;width:${b.hours / C.hours * 100}%">${b.visit === 'arrived' ? '✓ ' : ''}${E(b.name || 'По телефону')}<small>${b.status === 'request' ? 'заявка' : b.status === 'offered' ? 'ждём гостя' : b.visit === 'noshow' ? 'не пришли' : `${b.hours} ${hrsWord(b.hours)}`}${b.guests ? ` · ${b.guests} чел.` : ''}${b.prepaid ? ' · ₽' : ''}</small></button>`).join('')}
-      </div></div>`).join('');
+    else {
+      // 26.11 сетка: цвет по смыслу (подтверждено спокойно, в зале — зелёный, заявка — синяя, не пришли — бледно), линия «сейчас»,
+      // прошедшие часы приглушены, значки: предоплата, пожелание, по телефону; идущая бронь и «заканчивают» отмечены
+      const ni = nowIdx(), mins = new Date().getUTCMinutes(), nowPos = ni >= 0 && ni < C.hours ? (ni + mins / 60) / C.hours * 100 : -1;
+      const nowLine = nowPos >= 0 ? `<i class="nowln" style="left:${nowPos}%"></i>` : '';
+      const bk = b => { const end = b.start + b.hours, live = ni >= b.start && ni < end && b.status === 'confirmed', ending = live && end - 1 === ni;
+        const st = b.status === 'request' ? 'новая заявка' : b.status === 'offered' ? 'ждём ответа гостя' : b.visit === 'noshow' ? 'не пришли' : b.visit === 'arrived' ? `в зале · ${b.guests || ''}${b.guests ? ' чел.' : ''}` : `${b.hours} ${hrsWord(b.hours)}${b.guests ? ` · ${b.guests} чел.` : ''}`;
+        const ic = `${b.prepaid ? '<em class="ic pay" title="Предоплата внесена">₽</em>' : ''}${b.comment ? `<em class="ic cm" title="${E(b.comment)}">✎</em>` : ''}${b.source === 'phone' ? '<em class="ic ph" title="Бронь по телефону">тел</em>' : ''}`;
+        return `<button type="button" class="bk ${cls(b)}${b.visit === 'arrived' ? ' in' : b.visit === 'noshow' ? ' ns' : ''}${live ? ' live' : ''}${ending ? ' ending' : ''}${ni >= end ? ' gone' : ''}" data-b="${b.id}" style="left:${b.start / C.hours * 100}%;width:${b.hours / C.hours * 100}%" title="${E(`${b.name || 'По телефону'} · ${span(b.start, b.hours)}${b.comment ? ' · «' + b.comment + '»' : ''}`)}"><span class="bkn">${E(b.name || 'По телефону')}</span><small>${st}${ending ? ' · заканчивают' : ''}</small>${ic ? `<span class="ics">${ic}</span>` : ''}</button>`; };
+      $('grid').innerHTML = `<div class="hrs"><span></span><div class="hh" style="grid-template-columns:${cols}">${Array.from({ length: C.hours }, (_, i) => `<span class="${i === ni ? 'cur' : ''}${C.from + i >= 24 ? ' nt' : ''}">${hh(i)}</span>`).join('')}${nowPos >= 0 ? `<b class="nowt" style="left:${nowPos}%">${hh(ni)}:${String(mins).padStart(2, '0')}</b>` : ''}</div></div>` +
+        C.halls.map(x => `<div class="gr"><div class="n">${E(x.name)}<i>${rub(x.price)}/ч</i></div><div class="cells" style="grid-template-columns:${cols}">
+          ${Array.from({ length: C.hours }, (_, i) => `<div class="cell${i < d.past - 1 ? ' past' : ''}${C.from + i >= 24 ? ' nt' : ''}" data-h="${x.id}" data-i="${i}"></div>`).join('')}
+          ${d.bookings.filter(b => b.hall_id === x.id).map(bk).join('')}${nowLine}
+        </div></div>`).join('');
+    }
     // новые заявки: звук, уведомление, подсветка
     const fresh = S.seen ? d.pending.filter(q => !S.seen.has(q.id) && q.status === 'request').map(q => q.id) : [];
     S.seen = new Set([...(S.seen || []), ...d.pending.map(q => q.id)]);
@@ -352,6 +368,10 @@
   document.addEventListener('click', async ev => {
     const t = ev.target;
     if (!t.closest('#qres') && !t.closest('#q')) $('qres').hidden = true;
+    // 26.11 меню «Ещё»: закрывается по клику мимо и после выбора пункта
+    if ($('more').open && (!t.closest('#more') || t.closest('.tools button, .tools a'))) $('more').open = false;
+    if (t.closest('#kReqBtn')) { const r = document.querySelector('.sb-req'); r.scrollIntoView({ behavior: 'smooth', block: 'start' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); return; }
+    if (t.closest('#tourBtn')) return tour.start();
     let el;
     if ((el = t.closest('[data-found]'))) { $('qres').hidden = true; $('q').value = ''; await go(el.dataset.date); return details(+el.dataset.found); }
     if ((el = t.closest('.cell'))) { if (el.classList.contains('past') || !isFree(+el.dataset.h, +el.dataset.i)) return; return bookForm({ hall_id: +el.dataset.h, start: +el.dataset.i }); }
@@ -460,15 +480,87 @@
     if (id === 'q') searchInput();
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('qres').hidden = true; if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('#dlg') && $('fErr') && ev.target.tagName === 'INPUT') saveBook(); });
+  // 26.11 горячие клавиши (на компьютере): / поиск, N новая бронь, ←/→ дни, T сегодня, G сетка/список; русская раскладка тоже
+  document.addEventListener('keydown', ev => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || $('app').hidden || $('dlg').open || tour.on) return;
+    const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+    const k = ev.key.toLowerCase();
+    if (k === '/' || k === '.') { ev.preventDefault(); $('q').focus(); }
+    else if (k === 'n' || k === 'т') { ev.preventDefault(); bookForm({}); }
+    else if (k === 'arrowleft') go(addDays(S.date, -1));
+    else if (k === 'arrowright') go(addDays(S.date, 1));
+    else if (k === 't' || k === 'е') go(C.today);
+    else if (k === 'g' || k === 'п') (S.view === 'grid' ? $('vList') : $('vGrid')).click();
+  });
   $('pick').addEventListener('change', () => { if ($('pick').value) go($('pick').value); });
   $('dlg').addEventListener('close', () => { S.cur = null; });
+
+  // ---------- 26.11 обучение администратора: экскурсия по кабинету по шагам (Артём: «чтобы прошёл по шагам, что где находится») ----------
+  // Подсвечивает место на странице, рядом карточка с объяснением. Шаги, чьих мест сейчас не видно (например, «Сейчас в залах» ночью), пропускаются.
+  // Первый вход — запускается сама; повторить — «Ещё» → «Обучение».
+  const tour = (() => {
+    const mob = () => innerWidth <= 1000;
+    const STEPS = [
+      { t: 'Добро пожаловать', d: 'Это кабинет брони. За минуту покажем, где что находится и что нажимать. Пройти можно кнопками «Дальше» и «Назад» или стрелками на клавиатуре.' },
+      { s: '.kpi', t: 'Показатели дня', d: 'Новые заявки, брони, выручка, загрузка залов и сколько залов свободно прямо сейчас. Нажмите «Новые заявки», чтобы перейти к ним.' },
+      { s: '.sb-req', t: 'Заявки с сайта', d: 'Сюда приходят заявки гостей. Главное действие — «Подтвердить»: гость сразу получит ответ. Нет места — «Другое время» или «Отклонить». О новой заявке кабинет сообщит звуком.' },
+      { s: '#adays', t: 'Дни', d: 'Две недели вперёд. Красная цифра — новые заявки на этот день, «брони: N» — подтверждённые. Нажмите на день, чтобы открыть его.' },
+      { s: '#now', t: 'Сейчас в залах', d: 'Кто сидит в зале, кто заканчивает, когда следующая бронь. Свободный зал можно нажать и сразу записать гостя.' },
+      { s: () => S.view === 'grid' ? '#gridBox' : '#list', t: 'Расписание дня', d: () => S.view === 'grid'
+        ? 'Строка — зал, полоса — бронь. Синяя пунктирная — новая заявка, зелёная — гости в зале, красная линия — сейчас. Нажмите на бронь: «Пришли», «Продлить на час», перенос, предоплата, сообщение гостю. Нажмите на пустую клетку — записать гостя на это время.'
+        : 'Все брони дня по порядку. Нажмите на бронь: «Пришли», «Продлить на час», перенос, предоплата, сообщение гостю.' },
+      { s: '.vt', t: 'Сетка или список', d: 'На компьютере удобнее сетка, на телефоне — список. Кабинет запомнит выбор.' },
+      { s: () => mob() ? '#fab' : '#addBtn', t: 'Записать гостя', d: 'Гость позвонил — нажмите «+ Бронь». Введите телефон: если гость уже был, кабинет покажет, сколько раз и не было ли неявок, и подставит имя.' },
+      { s: '.qs', t: 'Поиск', d: 'Найти бронь по телефону (хватит последних 4 цифр) или по имени.' },
+      { s: '.sb-cb', t: 'Перезвонить', d: 'Гости, которые попросили звонок, часто с пометкой, какой зал смотрели. Позвонили — нажмите «Перезвонили».' },
+      { s: '.sb-wl', t: 'Лист ожидания', d: 'Кто ждёт занятое время. Если бронь отменят, гостю придёт сообщение сам. Если у гостя не включены уведомления, здесь будет написано: позвоните.' },
+      { s: '#more', t: 'Ещё', d: 'Отчёт за месяц, статистика сайта, выгрузка в таблицу, звук заявок и уведомления о заявках на телефон, памятка. Здесь же можно пройти это обучение заново.' },
+      { t: 'Готово', d: 'Совет: в меню «Ещё» включите «Заявки на телефон» — новые заявки будут приходить уведомлением, подтвердить можно прямо из него.' }
+    ];
+    let i = 0, on = false, box, spot, steps = [];
+    const val = v => typeof v === 'function' ? v() : v;
+    const visible = st => { if (!st.s) return true; const el = document.querySelector(val(st.s)); if (!el || el.hidden || el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    function place() {
+      const st = steps[i], el = st.s && document.querySelector(val(st.s));
+      if (!el) { spot.style.cssText = 'left:50%;top:50%;width:0;height:0'; box.className = 'tourbox mid'; box.style.cssText = ''; return; }
+      const r = el.getBoundingClientRect(), pad = 6;
+      spot.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+      box.className = 'tourbox'; const bw = Math.min(360, innerWidth - 24), bh = box.offsetHeight || 200;
+      let top = r.bottom + 14; if (top + bh > innerHeight - 12) top = r.top - bh - 14; if (top < 12) top = Math.max(12, Math.min(innerHeight - bh - 12, r.top + 12));
+      const left = Math.max(12, Math.min(innerWidth - bw - 12, r.left + Math.min(r.width, 420) / 2 - bw / 2));
+      box.style.cssText = `left:${left}px;top:${top}px;width:${bw}px`;
+    }
+    function show(k) {
+      i = Math.max(0, Math.min(steps.length - 1, k)); const st = steps[i], el = st.s && document.querySelector(val(st.s));
+      box.innerHTML = `<p class="tk">Обучение · шаг ${i + 1} из ${steps.length}</p><h4>${E(val(st.t))}</h4><p class="td">${E(val(st.d))}</p>
+        <div class="tb"><button type="button" data-tour="skip" class="tskip">${i === steps.length - 1 ? '' : 'Пропустить'}</button><span>${i ? '<button type="button" data-tour="prev">Назад</button>' : ''}<button type="button" data-tour="next" class="tnext">${i === steps.length - 1 ? 'Начать работу' : 'Дальше'}</button></span></div>
+        <div class="tdots">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>`;
+      if (el) { el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant' }); setTimeout(place, 60); } else place();
+      box.querySelector('.tnext').focus({ preventScroll: true });
+    }
+    function end() { on = false; store.set('tour', 1); box.remove(); spot.remove(); removeEventListener('resize', place); removeEventListener('scroll', place, true); }
+    function start() {
+      if (on) return; if ($('more').open) $('more').open = false;
+      steps = STEPS.filter(visible); on = true; i = 0;
+      spot = Object.assign(document.createElement('div'), { className: 'tourspot' }); box = Object.assign(document.createElement('div'), { className: 'tourbox' });
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Обучение');
+      document.body.append(spot, box);
+      box.addEventListener('click', ev => { const a = ev.target.closest('[data-tour]'); if (!a) return; const d = a.dataset.tour;
+        if (d === 'skip') end(); else if (d === 'prev') show(i - 1); else if (i === steps.length - 1) end(); else show(i + 1); });
+      addEventListener('resize', place); addEventListener('scroll', place, true);
+      show(0);
+    }
+    document.addEventListener('keydown', ev => { if (!on) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); end(); } else if (ev.key === 'ArrowRight' || ev.key === 'Enter') { ev.preventDefault(); i === steps.length - 1 ? end() : show(i + 1); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); show(i - 1); } });
+    return { start, get on() { return on; } };
+  })();
 
   let timer;
   function showLogin() { clearInterval(timer); $('app').hidden = true; $('login').hidden = false; }
   function showApp(name) {
     $('login').hidden = true; $('app').hidden = false; $('who').textContent = name;
     S.date = S.date || C.today; $('pick').value = S.date; S.seen = null; drawSound();
-    load(true).catch(onErr); loadCounts().catch(() => {});
+    load(true).then(() => { if (!store.get('tour', 0)) setTimeout(() => tour.start(), 900); }).catch(onErr); loadCounts().catch(() => {});   // 26.11 первый вход — обучение
     let tick = 0; clearInterval(timer); timer = setInterval(() => { if (!$('dlg').open) { load().catch(onErr); if (++tick % 8 === 0) loadCounts().catch(() => {}); } else if (!document.hidden) api(`/day?date=${S.date}`).then(d => { const f = d.pending.filter(q => q.status === 'request' && S.seen && !S.seen.has(q.id)); if (f.length) { f.forEach(q => S.seen.add(q.id)); alertNew(f); } }).catch(() => {}); }, 7000);
   }
   $('login').addEventListener('submit', async ev => {

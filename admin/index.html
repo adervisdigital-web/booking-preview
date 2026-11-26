@@ -31,17 +31,21 @@
     <div class="am">
       <div class="ah"><img class="alogo" src="../brand/logo-96.png" alt="" width="40" height="37"><div class="brand sm" id="aName"></div><span class="role" id="who"></span>
         <div class="qs"><input id="q" type="search" placeholder="Найти гостя: телефон или имя" autocomplete="off" aria-label="Поиск брони по телефону или имени"><div class="qres" id="qres" hidden></div></div>
-        <button type="button" class="btn add" id="addBtn">+ Бронь</button></div>
+        <button type="button" class="btn add" id="addBtn" title="Новая бронь (клавиша N)">+ Бронь</button>
+        <!-- 26.11 инструменты в меню «Ещё» (раньше — мелкие ссылки внизу страницы) -->
+        <details class="more" id="more"><summary aria-label="Ещё">Ещё<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="tools"><button type="button" id="repBtn">Отчёт за месяц</button><button type="button" id="statsBtn">Статистика сайта</button><button type="button" id="csv">Выгрузить месяц в таблицу</button><button type="button" id="snd"></button><button type="button" id="pushBtn" hidden></button><button type="button" id="appBtn" hidden>Установить приложение</button><button type="button" id="tourBtn" class="tourb">Обучение: что где находится</button><a href="help.html" target="_blank" rel="noopener">Памятка</a>
+            <p class="keys"><b>Клавиши:</b> <kbd>/</kbd> поиск · <kbd>N</kbd> новая бронь · <kbd>←</kbd><kbd>→</kbd> дни · <kbd>T</kbd> сегодня · <kbd>G</kbd> сетка / список</p>
+            <button type="button" id="out" class="outb">Выйти</button></div></details></div>
       <div class="dline"><h2 class="dtitle" id="dTitle"></h2>
         <div class="dsel"><button type="button" id="prev" aria-label="Предыдущий день">‹</button><input type="date" id="pick" aria-label="Дата"><button type="button" id="next" aria-label="Следующий день">›</button><button type="button" class="today" id="today">Сегодня</button></div></div>
       <nav class="adays" id="adays" aria-label="Дни: заявки и брони"></nav>
-      <div class="kpi"><div class="r"><i>Новые заявки</i><b id="kReq">0</b></div><div><i>Броней на день</i><b id="kB">0</b></div><div><i>Сумма за день</i><b id="kSum">0 ₽</b></div></div>
+      <div class="kpi"><button type="button" class="r" id="kReqBtn"><i>Новые заявки</i><b id="kReq">0</b></button><div><i>Брони</i><b id="kB">0</b></div><div><i>Выручка дня</i><b id="kSum">0 ₽</b></div><div><i>Загрузка залов</i><b id="kLoad">0%</b><span class="bar"><span id="kLoadBar"></span></span></div><div id="kFreeBox"><i>Свободно сейчас</i><b id="kFree">—</b></div></div>
       <section class="now" id="now" hidden><h3>Сейчас в залах</h3><div class="nowl" id="nowList"></div></section>
       <div class="vt"><div class="seg sm" role="tablist"><button type="button" id="vList">Список</button><button type="button" id="vGrid">Сетка</button></div></div>
       <div class="list" id="list"></div>
       <div id="gridBox"><div class="gridwrap"><div class="grid" id="grid"></div></div>
-        <div class="legend"><em class="l1">подтверждено</em><em class="l2">заявка гостя</em><em class="l4">предложено время</em><em class="l3">бронь по телефону</em><span>Пустая клетка: записать бронь</span></div></div>
-      <div class="tools"><button type="button" id="repBtn">Отчёт за месяц</button><button type="button" id="statsBtn">Статистика сайта</button><button type="button" id="csv">Выгрузить месяц в таблицу</button><button type="button" id="snd"></button><button type="button" id="pushBtn" hidden></button><button type="button" id="appBtn" hidden>Установить приложение</button><a href="help.html" target="_blank" rel="noopener">Памятка</a><button type="button" id="out">Выйти</button></div>
+        <div class="legend"><em class="l1">подтверждено</em><em class="l5">гости в зале</em><em class="l2">новая заявка</em><em class="l4">ждём ответа гостя</em><em class="l3">по телефону</em><em class="l6">не пришли</em><span>Пустая клетка — записать гостя · красная линия — сейчас</span></div></div>
     </div>
     <aside class="side"><div class="sb sb-req"><h2>Заявки <span id="sReq">0</span></h2><div id="reqs"></div></div>
       <div class="sb sb-cb"><h2 class="h2b">Перезвонить <span id="sCb">0</span></h2><div id="cbs"></div></div>
