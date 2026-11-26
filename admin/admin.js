@@ -383,7 +383,44 @@
 
   // ---------- 26.11 экран директора ----------
   // Период: неделя / месяц / квартал со стрелками; сравнение с таким же периодом перед ним. Подсказки при наведении — общая .ctip.
-  const DIR = { kind: store.get('dirKind', 'month'), anchor: null };
+  const DIR = { kind: store.get('dirKind', 'month'), anchor: null, tab: store.get('dirTab', 'money') };
+  // вкладка «Сайт»: посещаемость по дням, путь гостя, действия на сайте, интерес к залам — за тот же период, со сравнением
+  function siteTab(r) {
+    const s = r.site; if (!s) return '<p class="dnote">Сайт пока не собирает статистику.</p>';
+    const T = s.totals, P = s.prevTotals, n = k => T[k] || 0, pn = k => P[k] || 0;
+    const views = n('view'), mx = Math.max(1, ...s.views.map(v => v.n)), avg = s.views.length ? views / s.views.length : 0;
+    const sent = n('book:sent'), conv = views ? Math.round(sent / views * 1000) / 10 : 0, pconv = pn('view') ? Math.round(pn('book:sent') / pn('view') * 1000) / 10 : 0;
+    const acts = [['Нажали «Позвонить»', 'click:tel'], ['Заказали звонок', 'callback'], ['Встали в лист ожидания', 'wait:sent'], ['Перешли во ВКонтакте', 'click:vk'], ['Перешли в MAX', 'click:max'], ['Перешли в Instagram', 'click:ig'], ['Открыли карту или маршрут', 'click:map'], ['Оставили отзыв', 'review'], ['Отменили бронь сами', 'book:cancel']].filter(([, k]) => n(k) || pn(k));
+    const am = Math.max(1, ...acts.map(([, k]) => n(k)));
+    const hs = s.halls.slice().sort((a, b) => b.n - a.n), hm = Math.max(1, ...hs.map(h => h.n));
+    const fsteps = [['Зашли на сайт', views], ['Начали бронь', n('book:open')], ['Отправили заявку', sent], ['Пришли (подтверждено)', r.funnel ? r.funnel.confirmed : 0]];
+    const tips = [];
+    if (views && n('book:open') / views < .15) tips.push('<b>Мало кто начинает бронь:</b> меньше 15% зашедших открывают выбор времени. Стоит проверить первый экран и рекламу: приходят ли те, кому нужен зал.');
+    if (n('book:open') && sent / n('book:open') < .3) tips.push('<b>Бросают на форме:</b> из начавших бронь заявку отправляют меньше трети. Возможно, не находят свободное время — поможет лист ожидания и «Перезвоните мне».');
+    if (n('click:tel') > sent) tips.push('<b>Гости чаще звонят, чем оставляют заявку.</b> Важно быстро брать трубку — особенно вечером и в выходные.');
+    if (hs[0] && hs[0].n) tips.push(`<b>Больше всего смотрят:</b> ${hs.slice(0, 3).filter(h => h.n).map(h => E(h.name)).join(', ')}.`);
+    return `<div class="dhero">
+        <div class="dm big"><i>Посещения сайта</i><b>${views.toLocaleString('ru')}</b>${delta(views, pn('view'))}<small>было ${pn('view').toLocaleString('ru')}</small></div>
+        <div class="dm"><i>Начали бронь</i><b>${n('book:open')}</b>${delta(n('book:open'), pn('book:open'))}<small>было ${pn('book:open')}</small></div>
+        <div class="dm"><i>Отправили заявку</i><b>${sent}</b>${delta(sent, pn('book:sent'))}<small>было ${pn('book:sent')}</small></div>
+        <div class="dm"><i>Конверсия в заявку</i><b>${dec(conv)}%</b>${delta(conv, pconv, 'pp')}<small>было ${dec(pconv)}%</small></div>
+        <div class="dm"><i>Звонки с сайта</i><b>${n('click:tel') + n('callback')}</b>${delta(n('click:tel') + n('callback'), pn('click:tel') + pn('callback'))}<small>«Позвонить» и «Перезвоните»</small></div>
+      </div>
+      ${tips.length ? `<div class="dtips"><p class="dh3">Что видно по цифрам</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+      <div class="dcard"><div class="dch"><p class="dh3">Посещения по дням</p><span>в среднем ${Math.round(avg)} в день · пунктир — среднее</span></div>
+        <div class="dbars site" style="--n:${s.views.length}">${s.views.map(v => { const wd = asDate(v.day).getUTCDay();
+          return `<div class="db${wd === 5 || wd === 6 || wd === 0 ? ' we' : ''}${v.day === C.today ? ' td' : ''}${v.day > C.today ? ' fu' : ''}" data-tip="${E(`${dayShort(v.day)}: ${v.n} посещений`)}"><i style="height:${v.n / mx * 100}%"></i><span>${s.views.length <= 31 ? asDate(v.day).getUTCDate() : ''}</span></div>`; }).join('')}
+          <b class="davg" style="bottom:calc(22px + (100% - 22px) * ${(avg / mx).toFixed(4)})"></b></div>
+        <p class="dleg"><em class="l1 b">будни</em><em class="l2 b">пятница и выходные</em></p></div>
+      <div class="dgrid3">
+        <div class="dcard"><p class="dh3">Путь гостя</p><div class="dfun steps">${fsteps.map(([t, v], i) => `<div><span>${t}</span><b>${v.toLocaleString('ru')}${i ? `<small> · ${fsteps[i - 1][1] ? Math.round(v / fsteps[i - 1][1] * 100) : 0}%</small>` : ''}</b><i style="width:${Math.max(2, v / Math.max(1, views) * 100)}%"></i></div>`).join('')}</div>
+          <p class="dnote">Проценты — сколько дошло со шага выше. Из всех зашедших бронь получают ${views && r.funnel ? dec(Math.round(r.funnel.confirmed / views * 1000) / 10) : 0}%.</p></div>
+        <div class="dcard"><p class="dh3">Что делают на сайте</p>${acts.length ? `<div class="dfun">${acts.map(([t, k]) => `<div data-tip="${E(`${t}: ${n(k)}, было ${pn(k)}`)}"><span>${t}</span><b>${n(k)}</b><i style="width:${Math.max(2, n(k) / am * 100)}%"></i></div>`).join('')}</div>` : '<p class="dnote">Пока нет действий за период.</p>'}</div>
+        <div class="dcard"><p class="dh3">Какие залы смотрят</p><div class="dfun">${hs.map(h => `<div><span>${E(h.name)}</span><b>${h.n}</b><i class="r" style="width:${Math.max(2, h.n / hm * 100)}%"></i></div>`).join('')}</div>
+          <p class="dnote">Сколько раз открывали окно зала с фото и ценами.</p></div>
+      </div>
+      <p class="dfoot">Посещения — открытия главной страницы. Сравнение — с таким же по длине периодом перед выбранным.</p>`;
+  }
   const dec = n => String(n).replace('.', ',');
   const pct = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
   const delta = (a, b, unit = '%') => { if (!b && !a) return '<span class="dl z">—</span>'; const p = unit === 'pp' ? Math.round((a - b) * 10) / 10 : pct(a, b);
@@ -416,11 +453,14 @@
     const lt = r.lead, ltT = Math.max(1, lt.today + lt.d3 + lt.d7 + lt.more);
     const src = r.sources, srcT = Math.max(1, src.site.sum + src.phone.sum);
     const f = r.funnel, fT = f ? Math.max(1, f.views) : 1;
-    el.innerHTML = `<div class="dwrap">
-      <header class="dhd"><div><p class="dk">Директору</p><h2>${E(label)}</h2>${future}</div>
+    // 26.11 «Аналитика» (бывший «Отчёт директора»): вкладки «Брони и выручка» и «Сайт» (бывшая «Статистика сайта»), общий период
+    const head = `<header class="dhd"><div><p class="dk">Аналитика</p><h2>${E(label)}</h2>${DIR.tab === 'money' ? future : ''}</div>
         <div class="dctl"><div class="seg sm">${[['week', 'Неделя'], ['month', 'Месяц'], ['quarter', 'Квартал']].map(([k, t]) => `<button type="button" data-dkind="${k}" class="${DIR.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
           <button type="button" class="dnav" data-dshift="-1" aria-label="Предыдущий период">‹</button><button type="button" class="dnav" data-dshift="1" aria-label="Следующий период">›</button>
-          <button type="button" class="dcsv" data-dcsv="${from}|${to}">Выгрузить в таблицу</button><button type="button" class="dx" data-dclose aria-label="Закрыть">×</button></div></header>
+          ${DIR.tab === 'money' ? `<button type="button" class="dcsv" data-dcsv="${from}|${to}">Выгрузить в таблицу</button>` : ''}<button type="button" class="dx" data-dclose aria-label="Закрыть">×</button></div></header>
+      <nav class="dtabs" role="tablist">${[['money', 'Брони и выручка'], ['site', 'Сайт']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${DIR.tab === k}" data-dtab="${k}">${t}</button>`).join('')}</nav>`;
+    if (DIR.tab === 'site') { el.innerHTML = `<div class="dwrap">${head}${siteTab(r)}</div>`; return; }
+    el.innerHTML = `<div class="dwrap">${head}
       <div class="dhero">
         <div class="dm big"><i>Выручка залов</i><b>${rub(c.sum)}</b>${delta(c.sum, p.sum)}<small>было ${rub(p.sum)}</small></div>
         <div class="dm"><i>Брони</i><b>${c.count}</b>${delta(c.count, p.count)}<small>было ${p.count}</small></div>
@@ -538,6 +578,7 @@
     if ((el = t.closest('[data-rep]'))) return reportDlg(el.dataset.rep);
     if (t.closest('#repBtn')) { DIR.anchor = null; return dirOpen(); }
     if (t.closest('[data-dclose]')) return dirClose();
+    if ((el = t.closest('[data-dtab]'))) { DIR.tab = el.dataset.dtab; store.set('dirTab', DIR.tab); return dirOpen(); }
     if ((el = t.closest('[data-dkind]'))) { DIR.kind = el.dataset.dkind; store.set('dirKind', DIR.kind); return dirOpen(); }
     if ((el = t.closest('[data-dshift]'))) return dirShift(+el.dataset.dshift);
     if ((el = t.closest('[data-dcsv]'))) { const [a, z] = el.dataset.dcsv.split('|'); location.href = `/api/admin/export.csv?from=${a}&to=${addDays(z, 1)}`; return; }
@@ -628,7 +669,7 @@
       { s: '.qs', t: 'Поиск', d: 'Найти бронь по телефону (хватит последних 4 цифр) или по имени.' },
       { s: '.sb-cb', t: 'Перезвонить', d: 'Гости, которые попросили звонок, часто с пометкой, какой зал смотрели. Позвонили — нажмите «Перезвонили».' },
       { s: '.sb-wl', t: 'Лист ожидания', d: 'Кто ждёт занятое время. Если бронь отменят, гостю придёт сообщение сам. Если у гостя не включены уведомления, здесь будет написано: позвоните.' },
-      { s: '#more', t: 'Ещё', d: 'Отчёт за месяц, статистика сайта, выгрузка в таблицу, звук заявок и уведомления о заявках на телефон, памятка. Здесь же можно пройти это обучение заново.' },
+      { s: '#more', t: 'Ещё', d: 'Аналитика — выручка, загрузка залов и статистика сайта за неделю, месяц или квартал. Ещё выгрузка в таблицу, звук заявок и уведомления о заявках на телефон, памятка. Здесь же можно пройти это обучение заново.' },
       { t: 'Готово', d: 'Совет: в меню «Ещё» включите «Заявки на телефон» — новые заявки будут приходить уведомлением, подтвердить можно прямо из него.' }
     ];
     let i = 0, on = false, box, spot, steps = [];

@@ -571,3 +571,14 @@ body.diron{overflow:hidden}
   .dcal span{display:none}
 }
 @media (max-width:1000px){ .adays{margin:14px 12px 6px!important;padding:20px 2px 4px!important} }
+
+/* 26.11 «Аналитика»: вкладки «Брони и выручка» / «Сайт» */
+.dtabs{display:flex;gap:4px;margin:-4px 0 16px;border-bottom:1px solid var(--ln)}
+.dtabs button{position:relative;min-height:44px;padding:0 18px;border:0;background:none;color:var(--mut);font:700 13px Unbounded;letter-spacing:.01em;text-transform:uppercase;cursor:pointer}
+.dtabs button:hover{color:#fff}
+.dtabs button[aria-selected="true"]{color:#fff}
+.dtabs button[aria-selected="true"]::after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:2px 2px 0 0;background:#e8222e;box-shadow:0 0 12px rgba(232,34,46,.7)}
+.dbars.site .db i{background:#3b4f8f}.dbars.site .db.we i{background:#6f92ff}.dbars.site .db:hover i{background:#9bb3ff}
+.dleg .l1.b::before{background:#3b4f8f}.dleg .l2.b::before{background:#6f92ff}
+.dfun i.r{background:#e8222e}
+.dfun b small{font-weight:500;color:var(--mut)}

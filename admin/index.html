@@ -34,7 +34,7 @@
         <button type="button" class="btn add" id="addBtn" title="Новая бронь (клавиша N)">+ Бронь</button>
         <!-- 26.11 инструменты в меню «Ещё» (раньше — мелкие ссылки внизу страницы) -->
         <details class="more" id="more"><summary aria-label="Ещё">Ещё<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-          <div class="tools"><button type="button" id="repBtn" class="dirb">Отчёт директора</button><button type="button" id="statsBtn">Статистика сайта</button><button type="button" id="csv">Выгрузить месяц в таблицу</button><button type="button" id="snd"></button><button type="button" id="pushBtn" hidden></button><button type="button" id="appBtn" hidden>Установить приложение</button><button type="button" id="tourBtn" class="tourb">Обучение: что где находится</button><a href="help.html" target="_blank" rel="noopener">Памятка</a>
+          <div class="tools"><button type="button" id="repBtn" class="dirb">Аналитика: выручка, залы, сайт</button><button type="button" id="csv">Выгрузить месяц в таблицу</button><button type="button" id="snd"></button><button type="button" id="pushBtn" hidden></button><button type="button" id="appBtn" hidden>Установить приложение</button><button type="button" id="tourBtn" class="tourb">Обучение: что где находится</button><a href="help.html" target="_blank" rel="noopener">Памятка</a>
             <p class="keys"><b>Клавиши:</b> <kbd>/</kbd> поиск · <kbd>N</kbd> новая бронь · <kbd>←</kbd><kbd>→</kbd> дни · <kbd>T</kbd> сегодня · <kbd>G</kbd> сетка / список</p>
             <button type="button" id="out" class="outb">Выйти</button></div></details></div>
       <div class="dline"><div class="shift"><b class="clock" id="clock">--:--</b><span class="shst" id="shiftSt"></span></div><h2 class="dtitle" id="dTitle"></h2>
@@ -56,7 +56,7 @@
   </div>
 
   <!-- 26.11 экран директора: деньги, сравнение, залы, часы, гости, потери, советы -->
-  <section class="dir" id="dir" hidden aria-label="Отчёт директора"></section>
+  <section class="dir" id="dir" hidden aria-label="Аналитика"></section>
   <div class="ctip" id="ctip" role="tooltip" hidden></div>
   <dialog id="dlg"><div id="dlgBody"></div></dialog>
 </body>

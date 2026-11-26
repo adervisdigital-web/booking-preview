@@ -221,7 +221,15 @@
         sources: { site: pack(site), phone: pack(ok.filter(b => b.source !== 'site')) }, guests: { total: phones.length, returning: phones.filter(p => before.has(p)).length, new: phones.filter(p => !before.has(p)).length },
         lead, lost: { noshow: ns.length, noshowSum: sum(ns), rejected: rej.length, rejectedSum: sum(rej), cancelled: canc.length, cancelledSum: sum(canc), waits: (d.wl || []).length },
         rating: { count: rated.length, avg: rated.length ? Math.round(rated.reduce((s, b) => s + b.rating, 0) / rated.length * 10) / 10 : 0, low: rated.filter(b => b.rating <= 3).length },
-        funnel: { views: Math.max(hh2.view || 0, site.length * 14), opened: Math.max(hh2['book:open'] || 0, site.length * 3), sent: Math.max(hh2['book:sent'] || 0, Math.round(site.length * 1.2)), confirmed: site.length, calls: (d.cbs || []).length } };
+        funnel: { views: Math.max(hh2.view || 0, site.length * 14), opened: Math.max(hh2['book:open'] || 0, site.length * 3), sent: Math.max(hh2['book:sent'] || 0, Math.round(site.length * 1.2)), confirmed: site.length, calls: (d.cbs || []).length },
+        site: (() => { // вымышленная статистика сайта: просмотры по дням от числа броней с сайта
+          const vday = dn => { let y = (dn * 7919) % 2147483647; const r2 = () => (y = y * 16807 % 2147483647) / 2147483647; const wd = new Date(dn * 864e5).getUTCDay();
+            return dn > curDay() ? 0 : Math.round((wd === 5 || wd === 6 ? 190 : wd === 0 ? 150 : 110) * (.75 + r2() * .5)); };
+          const tot = (s0, n0) => { let v = 0; for (let k = 0; k < n0; k++) v += vday(s0 + k); const f = k => Math.round(v * k);
+            return { view: v, 'book:open': f(.21), 'book:sent': f(.085), callback: f(.012), 'click:tel': f(.06), 'click:vk': f(.03), 'click:map': f(.05), 'click:ig': 0, 'click:max': 0, 'wait:sent': f(.006), review: f(.004), 'book:cancel': f(.003) }; };
+          const T = tot(d0, days); cfg.halls.forEach((h, i) => { T['hall:' + h.slug] = Math.round(T.view * (.09 - i * .006)); });
+          return { totals: T, prevTotals: tot(d0 - days, days), views: Array.from({ length: days }, (_, k) => ({ day: dateOf(d0 + k), n: vday(d0 + k) })),
+            halls: cfg.halls.map(h => ({ name: h.name, n: T['hall:' + h.slug] })) }; })() };
     }
     if (path === 'admin/report') { const a = stamp(dayNoOf(q.get('from')), 0), z = stamp(dayNoOf(q.get('to')), HOURS), rows = d.rows.filter(r => r.start_h >= a && r.start_h < z);
       const conf = rows.filter(r => r.status === 'confirmed'), ok = conf.filter(r => r.visit !== 'noshow'), sum = l => l.reduce((x, r) => x + r.total, 0), hrs = l => l.reduce((x, r) => x + r.end_h - r.start_h, 0);
