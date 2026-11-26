@@ -384,9 +384,10 @@
   // ---------- 26.11 экран директора ----------
   // Период: неделя / месяц / квартал со стрелками; сравнение с таким же периодом перед ним. Подсказки при наведении — общая .ctip.
   const DIR = { kind: store.get('dirKind', 'month'), anchor: null };
+  const dec = n => String(n).replace('.', ',');
   const pct = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
   const delta = (a, b, unit = '%') => { if (!b && !a) return '<span class="dl z">—</span>'; const p = unit === 'pp' ? Math.round((a - b) * 10) / 10 : pct(a, b);
-    return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'dn' : 'z'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}${unit === 'pp' ? ' п.п.' : '%'}</span>`; };
+    return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'dn' : 'z'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${dec(Math.abs(p))}${unit === 'pp' ? ' п.п.' : '%'}</span>`; };
   function dirRange() {
     const a = DIR.anchor || C.today, d = asDate(a);
     if (DIR.kind === 'week') { const wd = (d.getUTCDay() + 6) % 7, s = addDays(a, -wd); return [s, addDays(s, 6), `${dayShort(s)} — ${dayShort(addDays(s, 6))}`]; }
@@ -424,7 +425,7 @@
         <div class="dm big"><i>Выручка залов</i><b>${rub(c.sum)}</b>${delta(c.sum, p.sum)}<small>было ${rub(p.sum)}</small></div>
         <div class="dm"><i>Брони</i><b>${c.count}</b>${delta(c.count, p.count)}<small>было ${p.count}</small></div>
         <div class="dm"><i>Средний чек</i><b>${rub(c.avg)}</b>${delta(c.avg, p.avg)}<small>было ${rub(p.avg)}</small></div>
-        <div class="dm"><i>Загрузка залов</i><b>${c.load}%</b>${delta(c.load, p.load, 'pp')}<small>было ${p.load}%</small></div>
+        <div class="dm"><i>Загрузка залов</i><b>${dec(c.load)}%</b>${delta(c.load, p.load, 'pp')}<small>было ${dec(p.load)}%</small></div>
         <div class="dm"><i>Оценка гостей</i><b>${r.rating.count ? `${String(r.rating.avg).replace('.', ',')} ★` : '—'}</b><small>${r.rating.count ? `${r.rating.count} оценок${r.rating.low ? ` · плохих ${r.rating.low}` : ''}` : 'оценок пока нет'}</small></div>
       </div>
       ${tips.length ? `<div class="dtips"><p class="dh3">Что видно по цифрам</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
@@ -436,7 +437,7 @@
       <div class="dgrid2">
         <div class="dcard"><div class="dch"><p class="dh3">Залы</p><span>выручка · загрузка · к прошлому периоду</span></div>
           <div class="dhalls">${r.halls.slice().sort((a, b) => b.sum - a.sum).map(h => `<div class="dhr" data-tip="${E(`${h.name}: ${rub(h.sum)} · ${h.count} броней · ${h.hours} ч · средний чек ${rub(h.avg)}`)}"><span class="dhn">${E(h.name)}</span>
-            <span class="dhb"><i style="width:${h.sum / hm * 100}%"></i></span><b>${rub(h.sum)}</b><span class="dhl${h.load < 15 ? ' low' : ''}">${h.load}%</span>${delta(h.sum, h.prevSum)}</div>`).join('')}</div></div>
+            <span class="dhb"><i style="width:${h.sum / hm * 100}%"></i></span><b>${rub(h.sum)}</b><span class="dhl${h.load < 15 ? ' low' : ''}">${dec(h.load)}%</span>${delta(h.sum, h.prevSum)}</div>`).join('')}</div></div>
         <div class="dcard"><div class="dch"><p class="dh3">Когда заняты залы</p><span>доля залов, занятых в этот час</span></div>
           <div class="dheat" style="--h:${r.hoursPerDay}"><span></span>${Array.from({ length: r.hoursPerDay }, (_, i) => `<span class="dhh">${i % 2 ? '' : hh(i)}</span>`).join('')}
             ${[1, 2, 3, 4, 5, 6, 0].map(wd => `<span class="dhw">${WDN[wd]}</span>${r.heat[wd].map((v, i) => `<i style="--v:${v / 100}" data-tip="${E(`${WDL[wd]}, ${hh(i)}:00 — занято ${v}% залов`)}" aria-label="${WDL[wd]} ${hh(i)}:00: ${v}%"></i>`).join('')}`).join('')}</div>
