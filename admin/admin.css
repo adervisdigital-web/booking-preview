@@ -647,3 +647,7 @@ body.diron{overflow:hidden}
 .sactions .btn{width:auto;flex:none}
 @media (max-width:1300px){ .ah .anav span{display:none} .ah .anav button{padding:0 11px} }
 @media (max-width:1000px){ .ah .anav{margin-left:0} .ah .anav span{display:block} .sactions{flex-wrap:wrap} .sactions .btn{flex:1 1 100%} }
+.ah{flex-wrap:nowrap}
+.ah .qs{flex:1 1 160px;min-width:150px}
+@media (max-width:1560px){ .ah .role{display:none} .ah .anav{margin-left:8px} }
+@media (max-width:1000px){ .ah{flex-wrap:wrap} }
