@@ -194,6 +194,35 @@
     if (path === 'admin/search') { const t = String(q.get('q') || '').trim().toLowerCase(), dg = t.replace(/\D/g, '');
       const l = d.rows.filter(r => dg.length >= 4 ? r.phone.includes(dg.slice(-10)) : t.length >= 2 && (r.name || '').toLowerCase().includes(t));
       return l.sort((a, b) => a.start_h - b.start_h).slice(0, 40).map(r => ({ ...adm(r), hall: hallName(r.hall_id) })); }
+    // 26.11 отчёт директора в превью: к броням превью добавляем вымышленную историю за 120 дней назад (не сохраняется)
+    if (path === 'admin/director') {
+      const d0 = dayNoOf(q.get('from')), d1 = dayNoOf(q.get('to')), days = d1 - d0 + 1, a = stamp(d0, 0), z = stamp(d1, HOURS), pa = stamp(d0 - days, 0);
+      const hist = []; let x = 7919; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, nm = ['Мария', 'Денис', 'Анна', 'Кирилл', 'Игорь', 'Елена', 'Корпоратив', 'Вечеринка'];
+      for (let dn = curDay() - 120; dn < curDay(); dn++) { const wd = new Date(dn * 864e5).getUTCDay(), busy = wd === 5 || wd === 6 ? .55 : wd === 0 ? .4 : .22;
+        cfg.halls.forEach(h => { let i = Math.floor(rnd() * 3); while (i < HOURS - 2) { if (rnd() < (FROM + i >= 18 ? busy : busy * .35)) { const n = 2 + Math.floor(rnd() * 3); if (i + n > HOURS) break;
+          const k = Math.floor(rnd() * 60); hist.push({ hall_id: h.id, start_h: stamp(dn, i), end_h: stamp(dn, i) + n, status: rnd() < .06 ? 'rejected' : 'confirmed', visit: rnd() < .05 ? 'noshow' : '', source: rnd() < .45 ? 'site' : 'phone',
+            phone: '+7900' + String(1000000 + k), total: h.price * n, created_at: (stamp(dn, i) - Math.floor(rnd() * 200)) * 36e5, rating: rnd() < .3 ? (rnd() < .85 ? 5 : 3) : 0, prepaid: 0 }); i += n + 1; } else i++; } }); }
+      const all = [...hist, ...d.rows].filter(b => b.start_h >= pa && b.start_h < z), cur = all.filter(b => b.start_h >= a), prev = all.filter(b => b.start_h < a);
+      const okOf = l => l.filter(b => b.status === 'confirmed' && b.visit !== 'noshow'), sum = l => l.reduce((s, b) => s + b.total, 0), hrs = l => l.reduce((s, b) => s + b.end_h - b.start_h, 0);
+      const H = cfg.halls.length, cap = days * HOURS * H, ok = okOf(cur), pok = okOf(prev), dnOf = h => dayNoOf(place(h).date);
+      const pack = (l, c) => ({ sum: sum(l), count: l.length, hours: hrs(l), load: c ? Math.round(hrs(l) / c * 1000) / 10 : 0, avg: l.length ? Math.round(sum(l) / l.length) : 0 });
+      const byDay = Array.from({ length: days }, (_, k) => { const l = ok.filter(b => dnOf(b.start_h) === d0 + k); return { date: dateOf(d0 + k), sum: sum(l), count: l.length }; });
+      const wdDays = Array(7).fill(0); for (let k = 0; k < days; k++) wdDays[new Date((d0 + k) * 864e5).getUTCDay()]++;
+      const heat = Array.from({ length: 7 }, () => Array(HOURS).fill(0));
+      ok.forEach(b => { const dn = dnOf(b.start_h), wd = new Date(dn * 864e5).getUTCDay(), s0 = b.start_h - stamp(dn, 0); for (let i = s0; i < Math.min(HOURS, s0 + b.end_h - b.start_h); i++) heat[wd][i]++; });
+      const wdSum = Array(7).fill(0); byDay.forEach(r => { wdSum[new Date(r.date + 'T12:00:00Z').getUTCDay()] += r.sum; }); const wdAvg = wdSum.map((s, i) => wdDays[i] ? Math.round(s / wdDays[i]) : 0);
+      const phones = [...new Set(ok.map(b => b.phone).filter(Boolean))], before = new Set([...hist, ...d.rows].filter(b => b.start_h < a && b.status === 'confirmed').map(b => b.phone));
+      const lead = { today: 0, d3: 0, d7: 0, more: 0 }; ok.forEach(b => { const h = (b.start_h * 36e5 - b.created_at) / 36e5; if (h < 24) lead.today++; else if (h < 72) lead.d3++; else if (h < 168) lead.d7++; else lead.more++; });
+      const conf = cur.filter(b => b.status === 'confirmed'), ns = conf.filter(b => b.visit === 'noshow'), rej = cur.filter(b => b.status === 'rejected'), canc = cur.filter(b => b.status === 'cancelled'), rated = conf.filter(b => b.rating > 0);
+      const site = ok.filter(b => b.source === 'site'), hh2 = d.hits || {};
+      return { from: q.get('from'), to: q.get('to'), days, hoursPerDay: HOURS, cur: { ...pack(ok, cap), prepaid: conf.reduce((s, b) => s + (b.prepaid || 0), 0) }, prev: pack(pok, cap), byDay,
+        heat: heat.map((r, wd) => r.map(n => wdDays[wd] ? Math.round(n / (wdDays[wd] * H) * 100) : 0)), wdAvg, bestWd: wdAvg.indexOf(Math.max(...wdAvg)),
+        halls: cfg.halls.map(h => ({ name: h.name, ...pack(ok.filter(b => b.hall_id === h.id), days * HOURS), prevSum: sum(pok.filter(b => b.hall_id === h.id)) })),
+        sources: { site: pack(site), phone: pack(ok.filter(b => b.source !== 'site')) }, guests: { total: phones.length, returning: phones.filter(p => before.has(p)).length, new: phones.filter(p => !before.has(p)).length },
+        lead, lost: { noshow: ns.length, noshowSum: sum(ns), rejected: rej.length, rejectedSum: sum(rej), cancelled: canc.length, cancelledSum: sum(canc), waits: (d.wl || []).length },
+        rating: { count: rated.length, avg: rated.length ? Math.round(rated.reduce((s, b) => s + b.rating, 0) / rated.length * 10) / 10 : 0, low: rated.filter(b => b.rating <= 3).length },
+        funnel: { views: Math.max(hh2.view || 0, site.length * 14), opened: Math.max(hh2['book:open'] || 0, site.length * 3), sent: Math.max(hh2['book:sent'] || 0, Math.round(site.length * 1.2)), confirmed: site.length, calls: (d.cbs || []).length } };
+    }
     if (path === 'admin/report') { const a = stamp(dayNoOf(q.get('from')), 0), z = stamp(dayNoOf(q.get('to')), HOURS), rows = d.rows.filter(r => r.start_h >= a && r.start_h < z);
       const conf = rows.filter(r => r.status === 'confirmed'), ok = conf.filter(r => r.visit !== 'noshow'), sum = l => l.reduce((x, r) => x + r.total, 0), hrs = l => l.reduce((x, r) => x + r.end_h - r.start_h, 0);
       const days = Math.round((z - a) / 24);

@@ -50,8 +50,12 @@
   }
   function drawDays() {
     if (!S.day) return; const req = {}; S.day.pending.filter(q => q.status === 'request').forEach(q => req[q.date] = (req[q.date] || 0) + 1);
-    $('adays').innerHTML = Array.from({ length: 14 }, (_, k) => { const s = addDays(C.today, k), dd = asDate(s);
-      return `<button type="button" class="ad${s === S.date ? ' on' : ''}" data-goto="${s}" aria-label="${E(dayLabel(s))}: заявок ${req[s] || 0}, броней ${counts[s] ?? '…'}"><i>${k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[dd.getUTCDay()]}</i><b>${dd.getUTCDate()}</b>${req[s] ? `<u>${req[s]}</u>` : ''}<small>${counts[s] ? `брони: ${counts[s]}` : '&nbsp;'}</small></button>`; }).join('');
+    // 26.11 лента 14 дней во всю ширину: загрузка дня полоской (брони от самого загруженного дня), выходные, смена месяца, заявки меткой
+    const mxc = Math.max(1, ...Object.values(counts).filter(Number.isFinite));
+    $('adays').innerHTML = Array.from({ length: 14 }, (_, k) => { const s = addDays(C.today, k), dd = asDate(s), wd = dd.getUTCDay(), n = counts[s];
+      const mon = k > 0 && dd.getUTCDate() === 1 ? `<em class="admon">${MONN[dd.getUTCMonth()].toLowerCase()}</em>` : '';
+      return `<button type="button" class="ad${s === S.date ? ' on' : ''}${wd === 5 || wd === 6 || wd === 0 ? ' we' : ''}${n ? '' : ' none'}" data-goto="${s}" aria-label="${E(dayLabel(s))}: заявок ${req[s] || 0}, броней ${n ?? '…'}">${mon}<i>${k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[wd]}</i><b>${dd.getUTCDate()}</b>${req[s] ? `<u title="Новых заявок: ${req[s]}">${req[s]}</u>` : ''}<span class="adl"><span style="width:${n ? Math.max(6, n / mxc * 100) : 0}%"></span></span><small>${n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'бронь' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'брони' : 'броней'}` : 'свободно'}</small></button>`; }).join('');
+    $('today').hidden = S.date === C.today;
   }
 
   // ---------- 26.11 табло смены: часы по Перми и состояние смены ----------
@@ -377,6 +381,95 @@
     } catch (e) { onErr(e); }
   }
 
+  // ---------- 26.11 экран директора ----------
+  // Период: неделя / месяц / квартал со стрелками; сравнение с таким же периодом перед ним. Подсказки при наведении — общая .ctip.
+  const DIR = { kind: store.get('dirKind', 'month'), anchor: null };
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : (a ? 100 : 0);
+  const delta = (a, b, unit = '%') => { if (!b && !a) return '<span class="dl z">—</span>'; const p = unit === 'pp' ? Math.round((a - b) * 10) / 10 : pct(a, b);
+    return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'dn' : 'z'}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}${unit === 'pp' ? ' п.п.' : '%'}</span>`; };
+  function dirRange() {
+    const a = DIR.anchor || C.today, d = asDate(a);
+    if (DIR.kind === 'week') { const wd = (d.getUTCDay() + 6) % 7, s = addDays(a, -wd); return [s, addDays(s, 6), `${dayShort(s)} — ${dayShort(addDays(s, 6))}`]; }
+    if (DIR.kind === 'quarter') { const q = Math.floor(d.getUTCMonth() / 3), y = d.getUTCFullYear(), s = `${y}-${String(q * 3 + 1).padStart(2, '0')}-01`, e = addDays(new Date(Date.UTC(y, q * 3 + 3, 1)).toISOString().slice(0, 10), -1); return [s, e, `${q + 1} квартал ${y}`]; }
+    const s = a.slice(0, 8) + '01', e = addDays(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10), -1); return [s, e, `${MONN[d.getUTCMonth()]} ${d.getUTCFullYear()}`];
+  }
+  function dirShift(k) { const [s, e] = dirRange(); DIR.anchor = k < 0 ? addDays(s, -1) : addDays(e, 1); dirOpen(); }
+  async function dirOpen() {
+    const [from, to, label] = dirRange(), el = $('dir'); el.hidden = false; document.body.classList.add('diron');
+    if (!el.innerHTML) el.innerHTML = '<p class="dload">Считаем…</p>';
+    let r; try { r = await api(`/director?from=${from}&to=${to}`); } catch (e) { return onErr(e); }
+    const c = r.cur, p = r.prev, WDN = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], WDL = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+    const future = to >= C.today ? `<span class="dfut">${from > C.today ? 'период ещё впереди: суммы по уже сделанным броням' : 'включая брони на оставшиеся дни'}</span>` : '';
+    // советы директору — из цифр
+    const tips = [];
+    const idle = r.halls.filter(h => h.load < 15).sort((a, b) => a.load - b.load);
+    if (idle.length) tips.push(`<b>Простаивают:</b> ${idle.slice(0, 3).map(h => `${E(h.name)} (${h.load}%)`).join(', ')}. Можно поставить их в «Счастливые часы» или в рекламу.`);
+    const peakRow = r.heat.map((row, wd) => ({ wd, mx: Math.max(...row), i: row.indexOf(Math.max(...row)) })).sort((a, b) => b.mx - a.mx)[0];
+    if (peakRow && peakRow.mx >= 60) tips.push(`<b>Пик:</b> ${WDL[peakRow.wd]}, около ${hh(peakRow.i)}:00 — занято ${peakRow.mx}% залов. В это время можно не давать скидок и держать полную смену.`);
+    if (r.wdAvg.some(Boolean)) tips.push(`<b>Самый денежный день недели:</b> ${WDL[r.bestWd]} — в среднем ${rub(r.wdAvg[r.bestWd])} за день.`);
+    if (r.lost.noshowSum) tips.push(`<b>Неявки</b> стоили ${rub(r.lost.noshowSum)}. Просите предоплату по СБП у новых гостей и у больших компаний.`);
+    if (r.lost.waits) tips.push(`<b>Спрос, который не поместился:</b> ${r.lost.waits} ${r.lost.waits === 1 ? 'гость встал' : 'раз гости вставали'} в лист ожидания на занятое время.`);
+    if (r.guests.total && r.guests.returning / r.guests.total < .25) tips.push(`<b>Возвращаются</b> только ${Math.round(r.guests.returning / r.guests.total * 100)}% гостей. Стоит подумать о бонусах для постоянных.`);
+    const mx = Math.max(1, ...r.byDay.map(d => d.sum)), avg = r.byDay.length ? c.sum / r.days : 0;
+    const hm = Math.max(1, ...r.halls.map(h => h.sum));
+    const lt = r.lead, ltT = Math.max(1, lt.today + lt.d3 + lt.d7 + lt.more);
+    const src = r.sources, srcT = Math.max(1, src.site.sum + src.phone.sum);
+    const f = r.funnel, fT = f ? Math.max(1, f.views) : 1;
+    el.innerHTML = `<div class="dwrap">
+      <header class="dhd"><div><p class="dk">Директору</p><h2>${E(label)}</h2>${future}</div>
+        <div class="dctl"><div class="seg sm">${[['week', 'Неделя'], ['month', 'Месяц'], ['quarter', 'Квартал']].map(([k, t]) => `<button type="button" data-dkind="${k}" class="${DIR.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <button type="button" class="dnav" data-dshift="-1" aria-label="Предыдущий период">‹</button><button type="button" class="dnav" data-dshift="1" aria-label="Следующий период">›</button>
+          <button type="button" class="dcsv" data-dcsv="${from}|${to}">Выгрузить в таблицу</button><button type="button" class="dx" data-dclose aria-label="Закрыть">×</button></div></header>
+      <div class="dhero">
+        <div class="dm big"><i>Выручка залов</i><b>${rub(c.sum)}</b>${delta(c.sum, p.sum)}<small>было ${rub(p.sum)}</small></div>
+        <div class="dm"><i>Брони</i><b>${c.count}</b>${delta(c.count, p.count)}<small>было ${p.count}</small></div>
+        <div class="dm"><i>Средний чек</i><b>${rub(c.avg)}</b>${delta(c.avg, p.avg)}<small>было ${rub(p.avg)}</small></div>
+        <div class="dm"><i>Загрузка залов</i><b>${c.load}%</b>${delta(c.load, p.load, 'pp')}<small>было ${p.load}%</small></div>
+        <div class="dm"><i>Оценка гостей</i><b>${r.rating.count ? `${String(r.rating.avg).replace('.', ',')} ★` : '—'}</b><small>${r.rating.count ? `${r.rating.count} оценок${r.rating.low ? ` · плохих ${r.rating.low}` : ''}` : 'оценок пока нет'}</small></div>
+      </div>
+      ${tips.length ? `<div class="dtips"><p class="dh3">Что видно по цифрам</p><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+      <div class="dcard"><div class="dch"><p class="dh3">Выручка по дням</p><span>в среднем ${rub(avg)} в день · пунктир — среднее</span></div>
+        <div class="dbars" style="--n:${r.byDay.length}">${r.byDay.map(d => { const wd = asDate(d.date).getUTCDay(), we = wd === 0 || wd === 6 || wd === 5;
+          return `<div class="db${we ? ' we' : ''}${d.date === C.today ? ' td' : ''}${d.date > C.today ? ' fu' : ''}" data-tip="${E(`${dayShort(d.date)}: ${rub(d.sum)} · броней ${d.count}`)}"><i style="height:${d.sum / mx * 100}%"></i><span>${r.days <= 31 ? asDate(d.date).getUTCDate() : ''}</span></div>`; }).join('')}
+          <b class="davg" style="bottom:calc(22px + (100% - 22px) * ${(avg / mx).toFixed(4)})"></b></div>
+        <p class="dleg"><em class="l1">будни</em><em class="l2">пятница и выходные</em><em class="l3">будущие дни — по броням</em></p></div>
+      <div class="dgrid2">
+        <div class="dcard"><div class="dch"><p class="dh3">Залы</p><span>выручка · загрузка · к прошлому периоду</span></div>
+          <div class="dhalls">${r.halls.slice().sort((a, b) => b.sum - a.sum).map(h => `<div class="dhr" data-tip="${E(`${h.name}: ${rub(h.sum)} · ${h.count} броней · ${h.hours} ч · средний чек ${rub(h.avg)}`)}"><span class="dhn">${E(h.name)}</span>
+            <span class="dhb"><i style="width:${h.sum / hm * 100}%"></i></span><b>${rub(h.sum)}</b><span class="dhl${h.load < 15 ? ' low' : ''}">${h.load}%</span>${delta(h.sum, h.prevSum)}</div>`).join('')}</div></div>
+        <div class="dcard"><div class="dch"><p class="dh3">Когда заняты залы</p><span>доля залов, занятых в этот час</span></div>
+          <div class="dheat" style="--h:${r.hoursPerDay}"><span></span>${Array.from({ length: r.hoursPerDay }, (_, i) => `<span class="dhh">${i % 2 ? '' : hh(i)}</span>`).join('')}
+            ${[1, 2, 3, 4, 5, 6, 0].map(wd => `<span class="dhw">${WDN[wd]}</span>${r.heat[wd].map((v, i) => `<i style="--v:${v / 100}" data-tip="${E(`${WDL[wd]}, ${hh(i)}:00 — занято ${v}% залов`)}" aria-label="${WDL[wd]} ${hh(i)}:00: ${v}%"></i>`).join('')}`).join('')}</div>
+          <p class="dleg dscale"><span>0%</span><b></b><span>100%</span></p></div>
+      </div>
+      <div class="dgrid3">
+        <div class="dcard"><p class="dh3">Откуда брони</p>
+          <div class="dstack" data-tip="${E(`С сайта ${rub(src.site.sum)} (${src.site.count}) · по телефону ${rub(src.phone.sum)} (${src.phone.count})`)}"><i class="s1" style="width:${src.site.sum / srcT * 100}%"></i><i class="s2" style="width:${src.phone.sum / srcT * 100}%"></i></div>
+          <p class="dleg2"><em class="s1">Сайт</em> ${Math.round(src.site.sum / srcT * 100)}% · ${src.site.count} броней <br><em class="s2">Телефон и мессенджеры</em> ${Math.round(src.phone.sum / srcT * 100)}% · ${src.phone.count} броней</p>
+          ${f && f.views ? `<p class="dh4">Путь гостя на сайте</p><div class="dfun">${[['Зашли на сайт', f.views], ['Начали бронь', f.opened], ['Отправили заявку', f.sent], ['Пришли (подтверждено)', f.confirmed]].map(([t, n]) => `<div><span>${t}</span><b>${n}</b><i style="width:${Math.max(2, n / fT * 100)}%"></i></div>`).join('')}</div>
+            <p class="dnote">Из зашедших на сайт бронь получают ${f.views ? (Math.round(f.confirmed / f.views * 1000) / 10).toString().replace('.', ',') : 0}%.${f.calls ? ` Ещё ${f.calls} попросили перезвонить.` : ''}</p>` : '<p class="dnote">Путь гостя на сайте появится, когда сайт начнёт собирать статистику.</p>'}</div>
+        <div class="dcard"><p class="dh3">Гости</p>
+          <div class="dbig2"><div><b>${r.guests.total}</b><span>разных гостей</span></div><div><b>${r.guests.total ? Math.round(r.guests.returning / r.guests.total * 100) : 0}%</b><span>вернулись снова</span></div></div>
+          <div class="dstack"><i class="s1" style="width:${r.guests.total ? r.guests.new / r.guests.total * 100 : 0}%"></i><i class="s2" style="width:${r.guests.total ? r.guests.returning / r.guests.total * 100 : 0}%"></i></div>
+          <p class="dleg2"><em class="s1">Новые</em> ${r.guests.new} · <em class="s2">Постоянные</em> ${r.guests.returning}</p>
+          <p class="dh4">За сколько бронируют</p><div class="dfun lead">${[['В тот же день', lt.today], ['За 1–3 дня', lt.d3], ['За 4–7 дней', lt.d7], ['Больше недели', lt.more]].map(([t, n]) => `<div><span>${t}</span><b>${Math.round(n / ltT * 100)}%</b><i style="width:${Math.max(2, n / ltT * 100)}%"></i></div>`).join('')}</div></div>
+        <div class="dcard loss"><p class="dh3">Где теряем деньги</p>
+          <div class="dloss">
+            <div><b>${rub(r.lost.noshowSum)}</b><span>не пришли · ${r.lost.noshow}</span></div>
+            <div><b>${rub(r.lost.rejectedSum)}</b><span>отклонили заявок · ${r.lost.rejected}</span></div>
+            <div><b>${rub(r.lost.cancelledSum)}</b><span>отменено · ${r.lost.cancelled}</span></div>
+            <div><b>${r.lost.waits}</b><span>ждали занятое время</span></div></div>
+          <p class="dnote">Предоплат получено: ${rub(c.prepaid)}. Отклонённые заявки — гости, которым не нашли время: если их много, стоит предлагать другой зал или час.</p></div>
+      </div>
+      <p class="dfoot">Выручка — по тарифам залов, без кухни и бара; неявки не считаются. Сравнение — с таким же по длине периодом перед выбранным.</p>
+    </div>`;
+  }
+  // подсказка при наведении на столбик, клетку, строку зала
+  document.addEventListener('pointermove', ev => { const t = ev.target.closest && ev.target.closest('#dir [data-tip]'), tip = $('ctip');
+    if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth; tip.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, ev.clientX - w / 2))}px`; tip.style.top = `${Math.max(8, ev.clientY - tip.offsetHeight - 14)}px`; });
+  const dirClose = () => { $('dir').hidden = true; $('ctip').hidden = true; document.body.classList.remove('diron'); };
+
   // ---------- клики ----------
   document.addEventListener('click', async ev => {
     const t = ev.target;
@@ -442,7 +535,11 @@
     if ((el = t.closest('[data-rvsave]'))) { try { await api(`/reviews/${el.dataset.rvsave}/reply`, { reply: $('rvReply').value }); closeDlg(); drawRv(await api('/reviews')); toast('Ответ сохранён'); } catch (e) { onErr(e); } return; }
     if ((el = t.closest('[data-cb]'))) { try { await api(`/callbacks/${el.dataset.cb}/done`, {}); drawCb(await api('/callbacks')); toast('Отмечено'); } catch (e) { onErr(e); } return; }
     if ((el = t.closest('[data-rep]'))) return reportDlg(el.dataset.rep);
-    if (t.closest('#repBtn')) return reportDlg(S.date.slice(0, 7));
+    if (t.closest('#repBtn')) { DIR.anchor = null; return dirOpen(); }
+    if (t.closest('[data-dclose]')) return dirClose();
+    if ((el = t.closest('[data-dkind]'))) { DIR.kind = el.dataset.dkind; store.set('dirKind', DIR.kind); return dirOpen(); }
+    if ((el = t.closest('[data-dshift]'))) return dirShift(+el.dataset.dshift);
+    if ((el = t.closest('[data-dcsv]'))) { const [a, z] = el.dataset.dcsv.split('|'); location.href = `/api/admin/export.csv?from=${a}&to=${addDays(z, 1)}`; return; }
     if (t.closest('#vList')) { S.view = 'list'; store.set('view', 'list'); return draw(); }
     if (t.closest('#vGrid')) { S.view = 'grid'; store.set('view', 'grid'); return draw(); }
     if (t.closest('#snd')) {
@@ -495,6 +592,7 @@
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('qres').hidden = true; if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('#dlg') && $('fErr') && ev.target.tagName === 'INPUT') saveBook(); });
   // 26.11 горячие клавиши (на компьютере): / поиск, N новая бронь, ←/→ дни, T сегодня, G сетка/список; русская раскладка тоже
   document.addEventListener('keydown', ev => {
+    if (!$('dir').hidden) { if (ev.key === 'Escape') dirClose(); else if (ev.key === 'ArrowLeft') dirShift(-1); else if (ev.key === 'ArrowRight') dirShift(1); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey || $('app').hidden || $('dlg').open || tour.on) return;
     const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
     const k = ev.key.toLowerCase();
@@ -506,6 +604,8 @@
     else if (k === 'g' || k === 'п') (S.view === 'grid' ? $('vList') : $('vGrid')).click();
   });
   $('pick').addEventListener('change', () => { if ($('pick').value) go($('pick').value); });
+  // кнопка «Календарь»: открыть системный выбор даты по нажатию на всю кнопку
+  document.querySelector('.dcal').addEventListener('click', ev => { if (ev.target.id === 'pick') return; ev.preventDefault(); try { $('pick').showPicker(); } catch { $('pick').focus(); } });
   $('dlg').addEventListener('close', () => { S.cur = null; });
 
   // ---------- 26.11 обучение администратора: экскурсия по кабинету по шагам (Артём: «чтобы прошёл по шагам, что где находится») ----------
