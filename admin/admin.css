@@ -643,3 +643,7 @@ body.diron{overflow:hidden}
 }
 .anav.in{width:max-content;margin:0 0 18px}
 @media (max-width:1000px){ .anav.in{display:none} }
+.ah .anav{margin-left:14px}
+.sactions .btn{width:auto;flex:none}
+@media (max-width:1300px){ .ah .anav span{display:none} .ah .anav button{padding:0 11px} }
+@media (max-width:1000px){ .ah .anav{margin-left:0} .ah .anav span{display:block} .sactions{flex-wrap:wrap} .sactions .btn{flex:1 1 100%} }
