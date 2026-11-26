@@ -438,3 +438,4 @@ kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:3px;border:1
   .hrs::before{left:132px}
   .nth{width:32px;height:32px}
 }
+.hrs .hh span.cur{visibility:hidden}
