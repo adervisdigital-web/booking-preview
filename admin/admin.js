@@ -435,7 +435,7 @@
   }
   function dirShift(k) { const [s, e] = dirRange(); DIR.anchor = k < 0 ? addDays(s, -1) : addDays(e, 1); dirOpen(); }
   async function dirOpen() {
-    const [from, to, label] = dirRange(), el = $('dir'); el.hidden = false; document.body.classList.add('diron');
+    const [from, to, label] = dirRange(), el = $('dir'); if (el.hidden) ovTop(el); el.hidden = false; document.body.classList.add('diron');
     if (!el.innerHTML) el.innerHTML = '<p class="dload">Считаем…</p>';
     let r; try { r = await api(`/director?from=${from}&to=${to}`); } catch (e) { return onErr(e); }
     const c = r.cur, p = r.prev, WDN = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], WDL = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
@@ -516,7 +516,9 @@
   // ---------- 26.11 разделы кабинета и «Настройки» ----------
   // та же панель разделов в шапке «Аналитики» и «Настроек» (на компьютере экран перекрывает основную шапку)
   // 26.11 общий каркас разделов: та же шапка (логотип, название, разделы), что и в «Расписании», в том же месте
-  const navIn = cur => `<div class="ah ovh"><img class="alogo" src="${E(document.querySelector('.am .alogo')?.getAttribute('src') || '')}" alt="" width="40" height="37"><div class="brand sm">${E(C.name)}</div><nav class="anav in" aria-label="Разделы кабинета">${$('anav').innerHTML.replace(/ aria-current="page"/g, '').replace(`data-sec="${cur}"`, `data-sec="${cur}" aria-current="page"`).replace(/ id="repBtn"/, '')}</nav></div>`;
+  const navIn = cur => `<div class="ah ovh"><img class="alogo" src="${E(document.querySelector('.am .alogo')?.getAttribute('src') || '')}" alt="" width="40" height="37"><div class="brand sm">${E(C.name)}</div><span class="role">${E($('who').textContent)}</span><nav class="anav in" aria-label="Разделы кабинета">${$('anav').innerHTML.replace(/ aria-current="page"/g, '').replace(`data-sec="${cur}"`, `data-sec="${cur}" aria-current="page"`).replace(/ id="repBtn"/, '')}</nav></div>`;
+  // разделы открываются под всем, что стоит над кабинетом (в превью — полоса «Предпросмотр»), чтобы шапка не прыгала
+  const ovTop = el => { el.style.top = `${Math.max(0, Math.round($('app').getBoundingClientRect().top))}px`; };
   const secMark = k => document.querySelectorAll('#anav [data-sec]').forEach(b => { if (b.dataset.sec === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const markView = () => document.querySelectorAll('#viewSeg [data-defview]').forEach(b => b.classList.toggle('on', b.dataset.defview === S.view));
   let RULES = null;
@@ -525,7 +527,7 @@
   const rulesNow = () => ({ cancelHours: +$('rCancel').value, prepay: +$('rPrepay').value, askAfterVisit: $('rAsk').getAttribute('aria-checked') === 'true', waitlist: $('rWait').getAttribute('aria-checked') === 'true' });
   function rulesDirty() { const a = rulesNow(); $('rSave').disabled = !RULES || Object.keys(a).every(k => a[k] === RULES[k]); $('rMsg').textContent = $('rSave').disabled ? '' : 'Есть несохранённые изменения'; $('rMsg').className = 'smsg'; }
   async function setOpen() {
-    const el = $('set'); el.hidden = false; document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
+    const el = $('set'); ovTop(el); el.hidden = false; document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
     const ni = el.querySelector('.ovh'); if (ni) ni.outerHTML = navIn('set'); else el.querySelector('.swrap').insertAdjacentHTML('afterbegin', navIn('set'));
     try { const s = await api('/settings'); rulesFill(s.rules); $('accName').textContent = s.me.name; $('accLogin').textContent = `Вход: ${s.me.login}`;
       $('admList').innerHTML = s.admins.map(a => `<li><b>${E(a.name)}</b><span>${E(a.login)}</span>${a.login === s.me.login ? '<em>это вы</em>' : ''}</li>`).join(''); }
