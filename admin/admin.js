@@ -404,7 +404,7 @@
     // советы директору — из цифр
     const tips = [];
     const idle = r.halls.filter(h => h.load < 15).sort((a, b) => a.load - b.load);
-    if (idle.length) tips.push(`<b>Простаивают:</b> ${idle.slice(0, 3).map(h => `${E(h.name)} (${h.load}%)`).join(', ')}. Можно поставить их в «Счастливые часы» или в рекламу.`);
+    if (idle.length) tips.push(`<b>Простаивают:</b> ${idle.slice(0, 3).map(h => `${E(h.name)} (${dec(h.load)}%)`).join(', ')}. Можно поставить их в «Счастливые часы» или в рекламу.`);
     const peakRow = r.heat.map((row, wd) => ({ wd, mx: Math.max(...row), i: row.indexOf(Math.max(...row)) })).sort((a, b) => b.mx - a.mx)[0];
     if (peakRow && peakRow.mx >= 60) tips.push(`<b>Пик:</b> ${WDL[peakRow.wd]}, около ${hh(peakRow.i)}:00 — занято ${peakRow.mx}% залов. В это время можно не давать скидок и держать полную смену.`);
     if (r.wdAvg.some(Boolean)) tips.push(`<b>Самый денежный день недели:</b> ${WDL[r.bestWd]} — в среднем ${rub(r.wdAvg[r.bestWd])} за день.`);

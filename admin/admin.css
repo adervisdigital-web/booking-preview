@@ -570,3 +570,4 @@ body.diron{overflow:hidden}
   .dsel{width:auto!important}
   .dcal span{display:none}
 }
+@media (max-width:1000px){ .adays{margin:14px 12px 6px!important;padding:20px 2px 4px!important} }
