@@ -582,3 +582,4 @@ body.diron{overflow:hidden}
 .dleg .l1.b::before{background:#3b4f8f}.dleg .l2.b::before{background:#6f92ff}
 .dfun i.r{background:#e8222e}
 .dfun b small{font-weight:500;color:var(--mut)}
+.dcard>.dh3+.dfun,.dcard>.dh3+.dstack,.dcard>.dh3+.dbig2,.dcard>.dh3+.dloss{margin-top:14px}
