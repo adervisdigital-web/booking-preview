@@ -76,6 +76,8 @@
     return [a, z];
   }
   const phoneOf = v => { const s = String(v || '').replace(/\D/g, ''), n = s.length === 11 && /^[78]/.test(s) ? s.slice(1) : s; if (n.length !== 10) throw new E(400, 'bad_phone', 'Проверьте номер телефона'); return '+7' + n; };
+  const wview = (d, w) => { const p = place(w.start_h); return { hall_id: w.hall_id, hall: (cfg.halls.find(x => x.id === w.hall_id) || {}).slug, date: p.date, start: p.start, hours: w.end_h - w.start_h, status: w.status,
+    free: ['wait', 'notified'].includes(w.status) && w.start_h > nowH() && !clash(d, w.hall_id, w.start_h, w.end_h) }; };
   const token = () => Array.from(crypto.getRandomValues(new Uint8Array(15)), b => (b % 36).toString(36)).join('');
 
   async function route(path, q, method, body) {
@@ -98,12 +100,43 @@
       const b = { id: ++d.seq, token: token(), hall_id: h.id, start_h: a, end_h: z, status: 'request', source: 'site', name: String(body.name).slice(0, 60), phone, guests: body.guests, comment: String(body.comment || '').slice(0, 300), total: Pricing.total(h, body.date, body.start, body.hours, body.guests, cfg), created_at: Date.now() };
       d.rows.push(b); save(d); return { token: b.token, ...view(b) };
     }
-    if ((m = /^public\/requests\/([\w-]+)(?:\/(accept|decline))?$/.exec(path))) {
+    // 26.11 как на сервере: отмена подтверждённой брони гостем (не позже чем за 3 ч), оценка вечера, «оплата отправлена»
+    if ((m = /^public\/requests\/([\w-]+)(?:\/(accept|decline|rate|paid|push))?$/.exec(path))) {
       const b = d.rows.find(r => r.token === m[1]); if (!b) throw new E(404, 'not_found', 'Заявка не найдена');
+      const canCancel = b.status === 'confirmed' && b.start_h - nowH() >= 3;
       if (m[2] === 'accept') { if (b.status !== 'offered') throw new E(409, 'state', 'Предложение неактуально'); b.status = 'confirmed'; save(d); }
-      if (m[2] === 'decline') { if (!['request', 'offered'].includes(b.status)) throw new E(409, 'state', 'Подтверждённую бронь отменяет администратор'); b.status = 'cancelled'; save(d); }
-      return view(b);
+      if (m[2] === 'decline') { if (b.status === 'confirmed' && !canCancel) throw new E(409, 'late', 'Отменить онлайн можно не позже чем за 3 часа до начала. Позвоните нам');
+        if (!['request', 'offered', 'confirmed'].includes(b.status)) throw new E(409, 'state', 'Эта бронь уже неактуальна'); b.status = 'cancelled'; save(d); }
+      if (m[2] === 'rate') { const n = +body.rating; if (!(n >= 1 && n <= 5)) throw new E(400, 'bad_rating', 'Оценка от 1 до 5'); b.rating = n; save(d);
+        return { rating: n, good: n >= 4, links: n >= 4 ? (cfg.ratings || []).filter(r => r.url).map(r => ({ name: r.name, url: r.url })) : [] }; }
+      if (m[2] === 'paid') return { ok: true, paid: false };
+      if (m[2] === 'push') throw new E(404, 'no_push', 'В предпросмотре уведомления не работают');
+      return { ...view(b), ended: b.end_h <= nowH(), rating: b.rating || 0, prepay: null, canCancel: b.status === 'confirmed' && b.start_h - nowH() >= 3, cancelHours: 3 };
     }
+    // 26.11 кабинет гостя (вход только на сайте клиента) и лист ожидания
+    if (path === 'public/me') return { guest: null };
+    if (path === 'public/waitlist' && method === 'POST') {
+      if (body.consent !== true) throw new E(400, 'consent', 'Нужно согласие на обработку персональных данных');
+      const h = cfg.halls.find(x => x.slug === body.hall); if (!h) throw new E(400, 'bad_hall', 'Зал не найден');
+      const [a, z] = slot(body.date, body.start, body.hours, true);
+      if (!String(body.name || '').trim()) throw new E(400, 'bad_name', 'Укажите имя');
+      const phone = phoneOf(body.phone);
+      if (!clash(d, h.id, a, z)) throw new E(409, 'free', 'Это время свободно, можно сразу оставить заявку');
+      d.wl = d.wl || []; const w = { token: token(), hall_id: h.id, start_h: a, end_h: z, name: String(body.name).slice(0, 60), phone, status: 'wait', created_at: Date.now() };
+      d.wl.push(w); save(d); return { token: w.token, ...wview(d, w) };
+    }
+    if ((m = /^public\/waitlist\/([\w-]+)(?:\/(cancel|push))?$/.exec(path))) {
+      const w = (d.wl || []).find(x => x.token === m[1]); if (!w) throw new E(404, 'not_found', 'Запись не найдена');
+      if (m[2] === 'cancel') { w.status = 'cancelled'; save(d); }
+      if (m[2] === 'push') throw new E(404, 'no_push', 'В предпросмотре уведомления не работают');
+      return wview(d, w);
+    }
+    if (path === 'admin/waitlist') return (d.wl || []).filter(w => ['wait', 'notified'].includes(w.status) && w.end_h > nowH()).map(w => { const v = wview(d, w);
+      return { id: w.created_at, name: w.name, phone: w.phone, hall: hallName(w.hall_id), when: `${v.date}, ${String((FROM + v.start) % 24).padStart(2, '0')}:00, ${v.hours} ч`, status: w.status, created_at: w.created_at, free: v.free, reached: false }; });
+    if (path === 'admin/guest/forget') { const phone = phoneOf(body.phone);
+      if (d.rows.some(r => r.phone === phone && ACTIVE.includes(r.status) && r.end_h > nowH())) throw new E(409, 'ahead', 'У гостя есть будущая бронь. Сначала отмените её');
+      let n = 0; d.rows.forEach(r => { if (r.phone === phone) { r.name = ''; r.phone = ''; r.comment = ''; n++; } }); d.wl = (d.wl || []).filter(w => w.phone !== phone); d.cbs = (d.cbs || []).filter(c => c.phone !== phone); save(d);
+      return { bookings: n, waits: 0, callbacks: 0 }; }
     if (path === 'public/hit') { const k = String(body.k || ''); d.hits = d.hits || {}; d.hits[k] = (d.hits[k] || 0) + 1; save(d); return { ok: true }; }
     if (path === 'public/callback') { phoneOf(body.phone); if (!String(body.name || '').trim()) throw new E(400, 'bad_name', 'Укажите имя');
       d.cbs = d.cbs || []; d.cbs.push({ id: ++d.seq, name: String(body.name).slice(0, 60), phone: phoneOf(body.phone), comment: String(body.comment || ''), created_at: Date.now(), done_at: null, done_by: '' }); save(d); return { ok: true }; }

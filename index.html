@@ -9,19 +9,16 @@
 <meta property="og:title" content="Бронь залов">
 <meta property="og:description" content="Свободные часы и заявка на бронь">
 <meta property="og:type" content="website">
-
-
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-
 <link rel="preload" href="fonts/unbounded-900-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="demo-api.js"></script>
-<link rel="stylesheet" href="app.css?v=44">
-<link rel="stylesheet" href="site.css?v=44">
-<link rel="stylesheet" href="theme.css?v=44">
-<link rel="stylesheet" href="brand.css?v=44">
-<script src="pricing.js?v=44" defer></script>
-<script src="pwa.js?v=44" defer></script>
-<script src="guest.js?v=44" defer></script>
+<link rel="stylesheet" href="app.css?v=59">
+<link rel="stylesheet" href="site.css?v=59">
+<link rel="stylesheet" href="theme.css?v=59">
+<link rel="stylesheet" href="brand.css?v=59">
+<script src="pricing.js?v=59" defer></script>
+<script src="pwa.js?v=59" defer></script>
+<script src="guest.js?v=59" defer></script>
 </head>
 <body class="site">
   <div class="toast" id="toast" role="status"><div class="ic" id="tIc">✓</div><div><b id="tT"></b><span id="tS"></span></div></div>
@@ -29,12 +26,13 @@
   <header class="topbar">
     <a class="logo" href="#top" aria-label=", наверх"><img src="brand/logo-96.png" alt="" width="44" height="41"></a>
     <span class="status" id="status"></span>
-    <nav aria-label="Разделы"><a href="#book">Бронь</a><a href="#halls">Залы</a><a href="#menu">Меню</a><a href="#programs">Программы</a><a href="#faq">Вопросы</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav>
+    <nav aria-label="Разделы"><a href="#book">Бронь</a><a href="#halls">Залы</a><a href="#reviews">Отзывы</a><a href="#menu">Меню</a><a href="#programs">Программы</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav>
     <a class="toptel" id="topTel" data-hit="click:tel"></a>
+    <a class="topcall" id="topCall" aria-label="Позвонить" data-hit="click:tel" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>
     <a class="topbook" href="#book">Забронировать</a>
     <button type="button" class="burger" id="burger" aria-label="Меню" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
   </header>
-  <div class="mnav" id="mnav" hidden><nav aria-label="Разделы сайта"><a href="#book">Бронь</a><a href="#halls">Залы</a><a href="#menu">Меню</a><a href="#programs">Программы</a><a href="#faq">Вопросы</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav><a class="mtel" id="mTel" data-hit="click:tel"></a><a class="mbook" href="#book">Забронировать зал</a><button type="button" class="mapp" id="mApp" hidden>Установить приложение</button></div>
+  <div class="mnav" id="mnav" hidden><nav aria-label="Разделы сайта"><a href="#book">Бронь</a><a href="#halls">Залы</a><a href="#reviews">Отзывы</a><a href="#menu">Меню</a><a href="#programs">Программы</a><a href="#faq">Вопросы</a><a href="#contacts">Контакты</a></nav><a class="mtel" id="mTel" data-hit="click:tel"></a><a class="mbook" href="#book">Забронировать зал</a><button type="button" class="mapp" id="mApp" hidden>Установить приложение</button></div>
 
   <main>
     <section class="hero" id="top">
@@ -43,16 +41,19 @@
         <img class="herologo" src="brand/logo-320.png" alt="" width="230" height="213">
         <p class="kicker">Приватные залы · Пермь</p>
         <h1 id="name"></h1>
+        <!-- 26.11 Артём: адрес сразу на первом экране, чтобы приходили те, кому удобно добираться -->
+        <a class="haddr" id="hAddr" href="#contacts" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><b id="hAddrT"></b><span>Как добраться →</span></a>
         <ul class="htags" id="hTags" aria-label="Что есть в залах"></ul>
         <div class="herosub"><p id="lead"></p><a class="cta" href="#book">Забронировать зал</a><a class="yrate" id="yRate" target="_blank" rel="noopener" data-hit="click:reviews" hidden></a></div>
         <dl class="facts" id="facts"></dl>
       </div>
-      <div class="wallhead"><h2 id="wallTitle">Свободные залы</h2><p id="wallHint">Горят залы, которые ещё можно забронировать</p></div>
+      <div class="wallhead"><h2 id="wallTitle">Свободные залы</h2></div>
       <div class="wall" id="wall" aria-live="polite"></div>
     </section>
 
     <section class="block book" id="book" aria-labelledby="bookT">
       <h2 class="h" id="bookT">Забронировать зал</h2>
+      <div class="acct" id="acct" hidden></div>
       <div class="mine" id="mine"></div>
       <div class="console">
         <div class="cstage" id="cstage" aria-live="polite"></div>
@@ -68,7 +69,10 @@
           <div class="cstep"><p class="stepl"><i>3</i>Время</p><div class="picker" id="picker" aria-live="polite"></div></div>
         </div>
       </div>
-      <p class="booknote">Заявку подтвердит администратор, обычно за 15 минут. Статус появится на этой странице и в Telegram.</p>
+      <p class="booknote">Заявку подтвердит администратор, обычно за 15 минут. Статус появится на этой странице.</p>
+      <!-- 26.11 Артём: кому проще по телефону и нужна помощь в выборе — перезвоним -->
+      <div class="helpcall"><div><b>Не знаете, какой зал выбрать?</b><span>Перезвоним, подскажем зал под вашу компанию и забронируем сами.</span></div>
+        <div class="hcbtns"><button type="button" class="hcgo" data-callback="Помогите выбрать зал">Перезвоните мне</button><a class="hctel" id="helpTel" data-hit="click:tel"></a></div></div>
     </section>
 
     <section class="block" id="occasions" aria-labelledby="occT" hidden data-off>
@@ -78,14 +82,29 @@
 
     <section class="block" id="halls" aria-labelledby="hallsT">
       <h2 class="h" id="hallsT">Залы</h2>
+      <div class="hfilter" id="hallFilter"></div>
       <div class="hlist" id="hallList"></div><div class="hldots" id="hlDots" aria-label="Залы"></div>
+    </section>
+
+    <!-- 25.11 отзывы сразу после залов: выбрал зал — видит, что говорят гости (раньше были в самом конце, после карты) -->
+    <section class="block" id="reviews" aria-labelledby="revT">
+      <h2 class="h" id="revT">Отзывы гостей</h2>
+      <div class="rvtop"><div class="rvsum" id="rvSum"></div><button type="button" class="cta2 rvbtn" data-review>Оставить отзыв</button></div>
+      <div class="rvlist" id="rvList"></div>
+      <button type="button" class="rvmore" id="rvMore" hidden>Показать ещё</button>
+      <p class="rvsrc" id="rvSrc" hidden>Общий рейтинг — по всем оценкам гостей на Яндекс Картах, во ВКонтакте и на этом сайте.</p>
     </section>
 
 
     <section class="block" id="menu" aria-labelledby="menuT" hidden>
-      <h2 class="h" id="menuT">Меню кухни</h2>
-      <p class="menunote" id="menuNote"></p>
-      <div class="mtabs" id="menuTabs" role="tablist" aria-label="Разделы меню"></div>
+      <div class="mhead">
+        <div class="mhl">
+          <h2 class="h" id="menuT">Меню кухни</h2>
+          <p class="menunote" id="menuNote"></p>
+          <div class="mtabs" id="menuTabs" role="tablist" aria-label="Разделы меню"></div>
+        </div>
+        <div class="mart" id="menuArt" aria-hidden="true"></div>
+      </div>
       <div class="mlist" id="menuList" role="tabpanel"></div>
       <p class="menuhint">Заказать можно у администратора на месте или заранее, в пожеланиях к заявке.</p>
     </section>
@@ -109,19 +128,10 @@
         <div><p class="big" id="addr"></p><p id="hoursText"></p><a class="lnk2" id="map" target="_blank" rel="noopener" data-hit="click:map">Открыть на Яндекс Картах</a></div>
         <div><a class="big tel" id="tel" data-hit="click:tel"></a><p>Бронь по телефону и в сообщениях</p>
           <div class="links" id="links"></div>
-          <button type="button" class="cta2" id="openCb">Заказать звонок</button></div>
+          <button type="button" class="cta2" id="openCb" data-callback>Заказать звонок</button></div>
       </div>
       <p class="meta-note" id="igNote" hidden>Instagram принадлежит компании Meta, деятельность которой признана экстремистской и запрещена в России.</p>
       <div class="findgrid"><div class="ymap" id="ymap" hidden></div><div class="place" id="place" hidden></div></div>
-    </section>
-
-    <section class="block" id="reviews" aria-labelledby="revT">
-      <h2 class="h" id="revT">Отзывы гостей</h2>
-      <div class="rvtop"><div class="rvsum" id="rvSum"></div><button type="button" class="cta2 rvbtn" data-review>Оставить отзыв</button></div>
-      <div class="rvlist" id="rvList"></div>
-      <button type="button" class="rvmore" id="rvMore" hidden>Показать ещё</button>
-      <p class="rvsrc" id="rvSrc" hidden>Общий рейтинг — по всем оценкам гостей на Яндекс Картах, во ВКонтакте и на этом сайте.</p>
-      <div class="yrev" id="yrev" hidden></div>
     </section>
   </main>
 
@@ -159,6 +169,41 @@
     <label class="consent"><input type="checkbox" id="cbOk"><span>Даю <a href="consent.html" target="_blank">согласие на обработку персональных данных</a></span></label>
     <p class="err" id="cbErr" role="alert"></p>
     <button type="submit" class="btn wide" id="cbSend">Заказать звонок</button>
+  </form>
+
+  <!-- 25.11 лист ожидания: нужное время занято — сообщим, если освободится -->
+  <form class="sheet" id="wSheet" autocomplete="on" novalidate>
+    <div class="sh"><h2>Сообщить, если освободится</h2><button type="button" class="x" data-close-w aria-label="Закрыть">×</button></div>
+    <div class="sum" id="wSum"></div>
+    <label class="fld"><i>Имя</i><input id="wName" autocomplete="given-name" maxlength="60" placeholder="Как к вам обращаться" required></label>
+    <label class="fld"><i>Телефон</i><input id="wTel" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7" required></label>
+    <label class="hp" aria-hidden="true">Сайт<input id="wWeb" tabindex="-1" autocomplete="off"></label>
+    <label class="consent"><input type="checkbox" id="wOk"><span>Даю <a href="consent.html" target="_blank">согласие на обработку персональных данных</a></span></label>
+    <p class="err" id="wErr" role="alert"></p>
+    <button type="submit" class="btn wide" id="wSend">Сообщить мне</button>
+    <div class="note">Если бронь на это время отменят, пришлём уведомление. Кто первым оставит заявку, того и время.</div>
+  </form>
+
+  <!-- 26.11 кабинет гостя: вход через Telegram (номер подтверждает сам Telegram), брони с любого телефона -->
+  <div class="sheet" id="gSheet" role="dialog" aria-labelledby="gT">
+    <div class="sh"><h2 id="gT">Мои брони</h2><button type="button" class="x" data-close-g aria-label="Закрыть">×</button></div>
+    <div class="sum">Войдите через Telegram: бот попросит поделиться номером, и здесь появятся все ваши брони, с любого телефона. Ответы администратора и напоминания тоже будут приходить в Telegram.</div>
+    <a class="btn wide tglogin" id="gGo" href="#" target="_blank" rel="noopener">Войти через Telegram</a>
+    <p class="gwait" id="gWait" hidden>Ждём подтверждения в Telegram… Нажмите там «Поделиться номером» и вернитесь сюда.</p>
+    <p class="err" id="gErr" role="alert"></p>
+    <div class="note">Нет Telegram? Брони, оставленные с этого телефона, и так видны в «Ваших бронях». Или позвоните нам.</div>
+  </div>
+
+  <!-- 25.11 после визита: оценка вечера; 4–5 → зовём на Яндекс/ВК, 1–3 → что не так, сразу администратору -->
+  <form class="sheet" id="vSheet" novalidate>
+    <div class="sh"><h2>Как прошёл вечер?</h2><button type="button" class="x" data-close-v aria-label="Закрыть">×</button></div>
+    <div class="sum" id="vSum"></div>
+    <div class="stars vstars" id="vStars" role="radiogroup" aria-label="Оценка вечера"></div>
+    <div id="vGood" hidden><p class="vthx">Спасибо! Нам будет очень приятно, если вы расскажете о вечере и другим гостям.</p><div class="vlinks" id="vLinks"></div></div>
+    <div id="vBad" hidden><p class="vthx">Жаль, что вечер прошёл не идеально. Напишите, что пошло не так: передадим администратору.</p>
+      <label class="fld"><i>Что не понравилось</i><textarea id="vText" rows="3" maxlength="800" placeholder="Например, не работал микрофон"></textarea></label>
+      <p class="err" id="vErr" role="alert"></p>
+      <button type="submit" class="btn wide" id="vSend">Отправить администратору</button></div>
   </form>
 
   <form class="sheet" id="rvSheet" autocomplete="on" novalidate>

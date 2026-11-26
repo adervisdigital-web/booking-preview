@@ -69,10 +69,11 @@
         return `<button type="button" class="nw busy${ending ? ' ending' : ''}${cur.visit === 'arrived' ? ' in' : cur.visit === 'noshow' ? ' ns' : ''}" data-b="${cur.id}"><b>${E(x.name)}</b><span>${E(cur.name || 'Гости')} · до ${hh(end)}:00</span><em>${ending ? 'заканчивают' : st}</em></button>`;
       }
       const soon = next && next.start === i + 1;
-      if (!soon) { freeNow.push(`<button type="button" class="fchip" data-new="${x.id}" data-i="${i}">${E(x.name)}<small>${next ? `до ${hh(next.start)}:00` : 'до закрытия'}</small></button>`); return ''; }
+      // 26.11 «до закрытия» у всех десяти — шум; час пишем, только если зал свободен не до конца дня
+      if (!soon) { freeNow.push(`<button type="button" class="fchip" data-new="${x.id}" data-i="${i}">${E(x.name)}${next ? `<small>до ${hh(next.start)}:00</small>` : ''}</button>`); return ''; }
       return `<button type="button" class="nw free soon" data-new="${x.id}" data-i="${i}"><b>${E(x.name)}</b><span>свободен до ${hh(next.start)}:00</span><em>в ${hh(next.start)}:00 ${E(next.name || 'бронь')}</em></button>`;
     }).join('');
-    $('nowList').innerHTML = (tiles || '') + (freeNow.length ? `<div class="fnow"><i>Свободны сейчас (нажмите, чтобы записать)</i>${freeNow.join('')}</div>` : '');
+    $('nowList').innerHTML = (tiles || '') + (freeNow.length ? `<div class="fnow"><i>Свободны сейчас${freeNow.length === C.halls.length ? ' все залы' : ''} · нажмите, чтобы записать гостя</i>${freeNow.join('')}</div>` : '');
   }
 
   // ---------- список дня ----------
@@ -151,6 +152,14 @@
       ${c.done_at ? `<div class="st">Перезвонили · ${E(c.done_by)}</div>` : `<div class="a"><button type="button" class="yes" data-cb="${c.id}">Перезвонили</button></div>`}</div>`).join('')
       : '<p class="empty">Просьб перезвонить нет.</p>';
   }
+  // 25.11 лист ожидания: кто ждёт занятое время; освободилось и гостю не сообщить — звонить
+  function drawWl(list) {
+    $('sWl').textContent = list.length;
+    $('wls').innerHTML = list.length ? list.map(w => `<div class="req${w.free && !w.reached ? '' : ' ok'}"><div class="t">${E(w.hall)} · ${E(w.when)}</div>
+      <b>${E(w.name)}</b><p><a class="tel" href="tel:${E(w.phone)}">${E(fmtTel(w.phone))}</a></p>
+      <p class="wlst">${w.free ? (w.reached ? 'Время освободилось, гостю сообщили' : '<b class="wlcall">Время освободилось. Уведомления у гостя не включены: позвоните</b>') : w.status === 'notified' ? 'Сообщили, но время снова заняли' : 'Ждёт. Если время освободится, сообщим сами'}${w.reached || w.free ? '' : '<br><span class="wlno">Уведомления не включены: если освободится, нужно будет позвонить</span>'}</p></div>`).join('')
+      : '<p class="empty">Никто не ждёт. Гости встают в лист, нажав на занятый час на сайте.</p>';
+  }
   // 17.11 отзывы гостей: новые сверху, «Опубликовать» / «Скрыть» / «Ответить»
   let RVS = [];
   function drawRv(list) {
@@ -164,6 +173,7 @@
   }
   async function load(force) {
     api('/callbacks').then(drawCb).catch(() => {});
+    api('/waitlist').then(drawWl).catch(() => {});
     api('/reviews').then(drawRv).catch(() => {});
     const d = await api(`/day?date=${S.date}`), key = JSON.stringify(d);
     S.day = d;
@@ -243,9 +253,28 @@
   function msgText(b) {
     const hi = b.name ? `Здравствуйте, ${b.name}!` : 'Здравствуйте!', when = `${dayLong(b.date)}, ${span(b.start, b.hours)}`;
     const link = new URL(`../?b=${b.token}`, location.href).href;
-    if (b.status === 'confirmed') return `${hi} Ваша бронь в «${venueName()}» подтверждена: зал «${b.hall}», ${when}${b.guests ? `, гостей: ${b.guests}` : ''}. Адрес: ${C.address}. Ждём вас! Если планы изменятся, позвоните: ${C.phone}`;
+    // 25.11 если ждём предоплату — ссылка на оплату по СБП в сообщении (для гостей, записанных по телефону)
+    const pay = C.sbp && b.prepay_ask > (b.prepaid || 0) ? ` Чтобы закрепить бронь, внесите предоплату ${b.prepay_ask} ₽ по СБП: ${C.sbp.url} (сумму введите сами). Статус брони: ${link}` : '';
+    if (b.status === 'confirmed') return `${hi} Ваша бронь в «${venueName()}» подтверждена: зал «${b.hall}», ${when}${b.guests ? `, гостей: ${b.guests}` : ''}. Адрес: ${C.address}.${pay || ' Ждём вас!'} Если планы изменятся, позвоните: ${C.phone}`;
     if (b.status === 'offered') return `${hi} Это «${venueName()}». На выбранное время зал занят, можем предложить: зал «${b.hall}», ${when}. Подтвердите по ссылке ${link} или ответьте на это сообщение.`;
-    return `${hi} Это «${venueName()}», по вашей заявке: зал «${b.hall}», ${when}. `;
+    return `${hi} Это «${venueName()}», по вашей заявке: зал «${b.hall}», ${when}.${pay}`;
+  }
+  // 25.11 предоплата по СБП: попросить → гость платит по QR и жмёт «Оплата отправлена» → проверить в банке → «Деньги пришли»
+  function prepayBox(b, active) {
+    if (!C.sbp || !active) return '';
+    const ask = b.prepay_ask || 0, paid = b.prepaid || 0, r = b.reach || {};
+    const via = r.tg && r.push ? 'в Telegram и уведомлением' : r.tg ? 'в Telegram' : r.push ? 'уведомлением на телефон' : '';
+    // 25.11 у гостя нет ни Telegram, ни уведомлений: сам он узнает, только если откроет сайт — просим написать ему
+    const reachLine = via ? `<span>Запрос ушёл гостю ${via} и виден на сайте в его брони.</span>`
+      : `<span class="ppwarn">Гость не подключил ни Telegram, ни уведомления: сам он узнает, только если откроет сайт. Отправьте ему ссылку на оплату ниже, в «Написать гостю» (WhatsApp или SMS), она уже в тексте.</span>`;
+    if (ask && paid >= ask) return `<p class="ppok">Предоплата ${rub(paid)} получена</p>`;
+    if (ask) return `<div class="ppbox"><b>Ждём предоплату ${rub(ask)} по СБП</b>${b.prepay_claim ? '' : reachLine}
+      <span>${b.prepay_claim ? `Гость сообщил об оплате ${new Date(b.prepay_claim).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Проверьте поступление в приложении ${E(C.sbp.bank || 'банка')}${C.sbp.bank ? 'а' : ''}.` : 'Гость ещё не сообщил об оплате. Деньги придут на счёт, сайт их сам не видит.'}</span>
+      <div class="mb"><button type="button" class="ppgot" data-pp="got">Деньги пришли</button><button type="button" data-pp="cancel">Отменить запрос</button></div></div>`;
+    if (paid) return '';
+    const def = Math.min(C.sbp.prepay || 1000, b.total || C.sbp.prepay || 1000);
+    return `<div class="ppbox"><i>Предоплата по СБП</i><div class="pprow"><input id="ppA" type="number" min="100" step="100" inputmode="numeric" value="${def}" aria-label="Сумма предоплаты"><span>₽</span><button type="button" data-pp="ask">Попросить предоплату</button></div>
+      <span>${via ? `Гостю придёт кнопка «Оплатить по СБП» ${via} и на сайте в его брони.` : 'У гостя нет ни Telegram, ни уведомлений: после запроса отправьте ему ссылку сообщением (WhatsApp или SMS), она подставится в текст.'}</span></div>`;
   }
   async function details(id) {
     let b; try { b = await api(`/bookings/${id}`); } catch (e) { return onErr(e); }
@@ -254,7 +283,9 @@
     openDlg(`<div class="dh"><h3>${E(b.hall)}</h3><span class="tg ${conf && b.visit ? (b.visit === 'arrived' ? 'in' : 'ns') : b.status}">${conf && b.visit === 'arrived' ? 'в зале' : conf && b.visit === 'noshow' ? 'не пришли' : STL[b.status]}</span></div>
       <p class="big">${E(dayShort(b.date))}, ${span(b.start, b.hours)}<br><small>${b.hours} ${hrsWord(b.hours)} · ${rub(b.total)}${b.prepaid ? ` · предоплата ${rub(b.prepaid)}, к оплате ${rub(Math.max(0, b.total - b.prepaid))}` : ''}</small></p>
       <p>${E(b.name || 'Без имени')}${b.guests ? ` · гостей: ${b.guests}` : ''} · ${b.source === 'site' ? 'с сайта' : 'по телефону'}<br>${tel.length === 10 ? `<a class="tel" href="tel:+7${tel}">${E(fmtTel(b.phone))}</a>` : 'Телефон не указан'}${b.comment ? `<br>«${E(b.comment)}»` : ''}</p>
+      ${b.rating ? `<p class="vrate${b.rating <= 3 ? ' bad' : ''}">Оценка гостя после визита: <b>${'★'.repeat(b.rating)}${'☆'.repeat(5 - b.rating)}</b>${b.feedback ? `<br>«${E(b.feedback)}»` : ''}</p>` : ''}
       ${guestLine(b.guest)}
+      ${prepayBox(b, active)}
       ${conf ? `<div class="seg"><button type="button" class="${b.visit === 'arrived' ? 'on ok' : ''}" data-visit="${b.visit === 'arrived' ? '' : 'arrived'}" ${b.start > i + 1 && i !== 99 ? 'disabled' : ''}>Пришли</button><button type="button" class="${b.visit === 'noshow' ? 'on bad' : ''}" data-visit="${b.visit === 'noshow' ? '' : 'noshow'}" ${!started ? 'disabled' : ''}>Не пришли</button></div>
         <div class="seg"><button type="button" data-ext="-1">−1 час</button><button type="button" data-ext="1">Продлить на час</button></div>` : ''}
       <div class="row wrap">${b.status === 'request' || b.status === 'offered' ? `<button type="button" class="btn" data-do="confirm" data-id="${b.id}">Подтвердить</button><button type="button" class="btn g" data-form="offer" data-id="${b.id}">Другое время</button>` : ''}
@@ -262,6 +293,7 @@
       ${tel.length === 10 && active ? `<div class="msg"><i>Написать гостю</i><textarea id="mText" rows="4">${E(msgText(b))}</textarea>
         <div class="mb"><button type="button" data-send="wa">WhatsApp</button><button type="button" data-send="tg">Telegram</button><button type="button" data-send="sms">SMS</button><button type="button" data-send="copy">Копировать</button></div></div>` : ''}
       ${b.source === 'site' ? `<details class="hist"><summary>Ссылка для гостя со статусом брони</summary><input class="copy" readonly value="${E(new URL(`../?b=${b.token}`, location.href).href)}"></details>` : ''}
+      ${tel.length === 10 ? `<button type="button" class="forget" data-forget="${E(b.phone)}">Гость просит удалить свои данные</button>` : ''}
       <details class="hist"><summary>История (${b.events.length})</summary>${b.events.map(ev => `<div><span>${new Date(ev.at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> ${E(ev.who)}: ${E(ev.action)}${ev.detail ? ` <small>(${E(ev.detail)})</small>` : ''}</div>`).join('')}</details>
       <div class="row">${b.status === 'request' || b.status === 'offered' ? `<button type="button" class="btn g dang" data-do="reject" data-id="${b.id}">Отклонить</button>` : conf ? `<button type="button" class="btn g dang" data-do="cancel" data-id="${b.id}">Отменить бронь</button>` : ''}<button type="button" class="btn g" data-close>Закрыть</button></div>`);
   }
@@ -333,6 +365,14 @@
     if ((el = t.closest('[data-form]'))) { const b = S.cur && S.cur.id === +el.dataset.id ? S.cur : [...S.day.bookings, ...S.day.pending].find(x => x.id === +el.dataset.id); if (!S.cur || S.cur.id !== b.id) S.cur = { ...b, hall: hall(b.hall_id).name }; return moveForm(b, el.dataset.form); }
     if (t.closest('[data-edit]')) return editForm(S.cur);
     if ((el = t.closest('[data-visit]'))) return quick(`/bookings/${S.cur.id}/visit`, { visit: el.dataset.visit }, { arrived: 'Отметили: гости пришли', noshow: 'Отметили: не пришли', '': 'Отметку сняли' }[el.dataset.visit]);
+    // 26.11 удаление данных гостя по его просьбе (152-ФЗ): подтверждение, затем обезличивание всех его броней
+    if ((el = t.closest('[data-forget]'))) {
+      if (!confirm(`Удалить данные гостя ${fmtTel(el.dataset.forget)}?\n\nВо всех его бронях сотрутся имя, телефон, пожелания и отзыв; удалятся лист ожидания и заявки на звонок. Брони останутся в отчётах без личных данных. Отменить это нельзя.`)) return;
+      try { const r = await api('/guest/forget', { phone: el.dataset.forget }); closeDlg(); await load(true); toast(`Данные гостя удалены: броней ${r.bookings}`); }
+      catch (e) { onErr(e); }
+      return; }
+    if ((el = t.closest('[data-pp]'))) { const a = el.dataset.pp;
+      return quick(`/bookings/${S.cur.id}/prepay/${a}`, a === 'ask' ? { amount: +($('ppA') || {}).value || 0 } : {}, { ask: 'Попросили предоплату, гостю отправлено', got: 'Предоплата отмечена, гостю сообщили', cancel: 'Запрос предоплаты снят' }[a]); }
     if ((el = t.closest('[data-ext]'))) return quick(`/bookings/${S.cur.id}/extend`, { by: +el.dataset.ext }, +el.dataset.ext > 0 ? 'Продлили на час' : 'Сократили на час');
     if ((el = t.closest('[data-send]'))) {
       const text = $('mText').value, n = digits(S.cur.phone), k = el.dataset.send;
@@ -383,7 +423,7 @@
         const max = Math.max(1, ...s.views.map(v => v.n));
         openDlg(`<h3>Статистика сайта за 30 дней</h3>
           <div class="spark">${s.views.map(v => `<i style="height:${Math.max(4, v.n / max * 100)}%" title="${E(v.day)}: ${v.n}"></i>`).join('') || '<p class="empty">Данных пока нет</p>'}</div>
-          <dl class="srows">${row('Просмотры сайта', n('view'))}${row('Начали бронь', n('book:open'))}${row('Отправили заявку', n('book:sent'))}${row('Заказали звонок', n('callback'))}
+          <dl class="srows">${row('Просмотры сайта', n('view'))}${row('Начали бронь', n('book:open'))}${row('Отправили заявку', n('book:sent'))}${row('Заказали звонок', n('callback'))}${row('Встали в лист ожидания', n('wait:sent'))}
           ${row('Нажали «Позвонить»', n('click:tel'))}${row('Перешли во ВКонтакте', n('click:vk'))}${row('Перешли в MAX', n('click:max'))}${row('Перешли в Instagram', n('click:ig'))}${row('Открыли Яндекс Карты', n('click:map'))}</dl>
           <h3 class="sh3">Какие залы смотрят</h3><dl class="srows">${halls.map(h => row(E(h[0]), h[1])).join('')}</dl>
           <button type="button" class="btn g wide" data-close>Закрыть</button>`); } catch (e) { onErr(e); }

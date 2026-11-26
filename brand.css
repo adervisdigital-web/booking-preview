@@ -236,3 +236,164 @@ dialog.pwahelp b{display:block;font:700 18px var(--disp);text-transform:uppercas
 dialog.pwahelp ol{margin:0;padding-left:20px} dialog.pwahelp li{margin:6px 0}
 dialog.pwahelp .pwi{font-weight:700;color:#fff;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:3px}
 dialog.pwahelp .x{position:absolute;right:12px;top:10px;background:none;border:0;color:#aaa;font-size:26px;cursor:pointer}
+
+/* ===== 25.11 залы-афиши: стена из 10 залов вместо длинных карточек с таблицами цен; фильтр сверху ===== */
+.hfilter{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin:0 0 22px}
+.hfrow{display:flex;align-items:center;gap:12px;min-width:0}
+.hfl{font:600 11.5px var(--text);text-transform:uppercase;letter-spacing:.12em;color:var(--smoke);white-space:nowrap}
+.hfch{display:flex;flex-wrap:wrap;gap:6px}
+.hfch button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:3px;border:1px solid rgba(255,255,255,.14);background:#111114;color:#e9e6ee;font:600 13.5px var(--text);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.hfch button:hover{border-color:rgba(255,255,255,.4)}
+.hfch button[aria-pressed="true"]{background:var(--neon-r);border-color:var(--neon-r);color:#fff;box-shadow:0 6px 20px rgba(227,35,47,.35)}
+.hfch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hfcount{flex-basis:100%;margin:0;font:500 13.5px var(--text);color:var(--smoke)}
+.hfcount{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:22px}
+.hfcount button{min-height:44px;padding:0 16px;border-radius:3px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;font:600 13.5px var(--text);cursor:pointer}
+.hfcount button:hover{border-color:#fff}
+/* 26.11 Артём на широком мониторе: auto-fill ставил все 10 в ряд — узко, «Цены и фото» налезали на цену. Теперь всегда 5 в ряд (2 ряда), планшет 3 */
+.hlist{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.1vw,20px)}
+@media (min-width:1700px){ .hl .hlph{aspect-ratio:1/1} }
+.hl[hidden]{display:none!important}
+.hl{border-radius:4px;overflow:hidden}
+.hl .hlimg{position:relative}
+.hl .hlph{aspect-ratio:4/5;object-fit:cover}
+.hlimg::after{background:linear-gradient(180deg,rgba(0,0,0,.25) 0,transparent 22%,transparent 48%,rgba(10,10,12,.96) 100%)}
+.hlname{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;display:flex;flex-direction:column;gap:6px;text-align:left}
+.hlname b{font:700 clamp(18px,1.45vw,28px)/1 var(--disp);color:#fff;text-transform:uppercase;letter-spacing:-.01em;text-shadow:0 2px 16px rgba(0,0,0,.8)}
+.hlname i{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--text);font-style:normal;color:#e6e3ea}
+.hlname svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hl .hlb{margin-top:0;padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.hlic{display:flex;flex-wrap:wrap;gap:5px;min-height:28px}
+.hlic span{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 6px;border-radius:2px;background:#18181c;border:1px solid rgba(255,255,255,.07);font:600 12px var(--text);color:#dedbe3}
+.hlic svg{width:15px;height:15px;fill:none;stroke:#ff5a64;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hl:nth-child(even) .hlic svg{stroke:#7d9bff}
+.hlfoot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-top:auto}
+.hlname b{overflow-wrap:anywhere;hyphens:auto}
+.hl .pick{width:100%;text-align:center}
+.hlprice{margin:0;font:700 19px var(--disp);color:#fff;white-space:nowrap}
+.hlprice small{font:500 12px var(--text);color:var(--smoke)}
+.hl .pick{padding:10px 12px;font-size:12px;letter-spacing:.04em;white-space:nowrap;background:transparent;border:1px solid rgba(227,35,47,.75);color:#fff;transition:background .15s,box-shadow .15s}
+.hl:hover .pick,.hl .pick:hover,.hl .pick:focus-visible{background:var(--neon-r);border-color:var(--neon-r)}
+.hl .more{flex:none;padding:0;background:none;border:0;font:600 12.5px var(--text);color:var(--smoke);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hl .more:hover{color:#fff}
+@media (max-width:1100px){ .hlist{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:760px){
+  .hfilter{gap:10px;margin-bottom:16px}
+  .hfrow{flex-direction:column;align-items:flex-start;gap:8px;width:100%}
+  .hfch{flex-wrap:nowrap;overflow-x:auto;width:calc(100% + var(--page));margin-right:calc(-1 * var(--page));padding-right:var(--page);scrollbar-width:none}
+  .hfch::-webkit-scrollbar{display:none}
+  .hfch button{flex:none;min-height:44px}
+  .hlist{display:flex;gap:12px}
+  .hlist .hl{flex:0 0 72%}
+  .hl .hlph{aspect-ratio:4/5}
+}
+
+/* ===== 26.11 помощь по телефону (Артём: «если человеку нужна помощь в выборе и ему проще по звонку») ===== */
+.helpcall{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin-top:18px;padding:18px 20px;border-radius:4px;border:1px solid var(--card-line);background:radial-gradient(120% 140% at 0 0,rgba(47,92,255,.14),transparent 55%),#111114}
+.helpcall b{display:block;font:700 clamp(17px,1.4vw,21px)/1.2 var(--disp);text-transform:uppercase;color:#fff}
+.helpcall span{display:block;margin-top:4px;font-size:14px;color:var(--smoke)}
+.hcbtns{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.hcgo{min-height:48px;padding:0 22px;border-radius:3px;border:1px solid #fff;background:none;color:#fff;font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;transition:background .15s,color .15s}
+.hcgo:hover{background:#fff;color:#0b0b0d}
+.hctel{font:700 clamp(17px,1.4vw,20px) var(--disp);color:#fff;text-decoration:none;white-space:nowrap}
+.hctel:hover{color:#ff5a64}
+.hfhelp{min-height:36px;margin-left:auto;padding:0 2px;border:0;background:none;color:#fff;font:600 13.5px var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.hfhelp:hover{color:#ff5a64}
+.hdcall{display:block;width:100%;margin-top:14px;min-height:44px;padding:10px 12px;border-radius:3px;border:1px dashed rgba(255,255,255,.2);background:none;color:var(--smoke);font:500 14px var(--text);cursor:pointer;text-align:center}
+.hdcall b{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.hdcall:hover{border-color:rgba(255,255,255,.5)}
+.topcall{display:none}
+@media (max-width:1100px){
+  .topcall:not([hidden]){display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:auto;border-radius:3px;border:1px solid rgba(255,255,255,.16);color:#fff;flex:none}
+  .topcall svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .topcall~.topbook{margin-left:6px}
+}
+@media (max-width:760px){
+  .helpcall{padding:16px}
+  .hcbtns{width:100%}
+  .hcgo{flex:1 1 auto}
+  .hfhelp{margin-left:0}
+}
+
+/* ===== 26.11 адрес на первом экране (Артём: «чтобы клиент сразу целевой был») ===== */
+.haddr{grid-column:2;justify-self:start;display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0 0;padding:10px 16px 10px 12px;border-radius:3px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;text-decoration:none;max-width:100%;transition:border-color .15s}
+.haddr[hidden]{display:none}
+.haddr:hover{border-color:var(--neon-r)}
+.haddr svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--neon-r);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.haddr b{font:700 clamp(15px,1.25vw,19px)/1.2 var(--text);letter-spacing:.01em}
+.haddr span{font:600 13px var(--text);color:rgba(244,242,238,.65)}
+.haddr:hover span{color:#fff}
+.herotext>.htags{margin-top:0}
+@media (max-width:760px){ .haddr{grid-column:1;padding:10px 12px;gap:4px 8px} .haddr span{flex-basis:100%;padding-left:30px} }
+
+/* ===== 25.11 разбор главной: карта на телефоне, длинные разделы меню, кнопки под палец ===== */
+.ymap.ymapf{height:auto!important;min-height:0;background:radial-gradient(120% 90% at 0 0,rgba(227,35,47,.16),transparent 60%),radial-gradient(120% 90% at 100% 100%,rgba(47,92,255,.14),transparent 60%),#111114;border:1px solid var(--card-line);border-radius:4px}
+.ymf{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 18px}
+.ymf svg{width:30px;height:30px;fill:none;stroke:var(--neon-r);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
+.ymf b{font:700 17px/1.2 var(--disp);text-transform:uppercase;color:#fff}
+.ymf span{font:500 13.5px var(--text);color:var(--smoke)}
+.ymfgo{align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:10px;border-radius:3px;background:var(--neon-r);color:#fff;text-decoration:none;font:700 14px var(--disp);text-transform:uppercase;letter-spacing:.04em}
+.ymfshow{align-self:stretch;min-height:46px;border-radius:3px;border:1px solid rgba(255,255,255,.2);background:none;color:#fff;font:600 14px var(--text);cursor:pointer}
+.mmore{display:none}
+@media (max-width:760px){
+  .mlcut .mi.x{display:none}
+  .mlcut .mmore{display:block;width:100%;min-height:48px;margin-top:12px;border-radius:3px;border:1px solid rgba(255,255,255,.2);background:none;color:#fff;font:600 14.5px var(--text);cursor:pointer}
+  .topbook{min-height:40px;display:inline-flex;align-items:center}
+  .hl .more{padding:13px 0;margin:-13px 0}
+  .hl .pick{min-height:44px}
+  .lnk2{display:inline-block;padding:12px 0;margin:-6px 0}
+  .contacts:has(.ymapf) #map{display:none}
+  .chip2{min-height:44px;display:inline-flex;align-items:center}
+  .ppin{width:40px;height:40px;margin:-20px 0 0 -20px}
+  .flegal a{padding:8px 0}
+  .fadmin{min-height:44px;display:inline-flex;align-items:center}
+  .big.tel,#ftTel{display:inline-block;padding:10px 0}
+}
+
+/* ---------- 20.11 меню кухни: рисунок раздела (контурный неон, как рисунки в бумажном меню) ---------- */
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:end;gap:clamp(20px,3vw,48px);margin-bottom:4px}
+.mhl{min-width:0}
+.mart{position:relative;aspect-ratio:4/3;pointer-events:none;margin:-40px 0 -8px}
+.mart::before{content:'';position:absolute;inset:12% 8%;border-radius:50%;background:radial-gradient(closest-side,rgba(227,35,47,.18),transparent 70%),radial-gradient(closest-side at 70% 60%,rgba(47,92,255,.16),transparent 70%);filter:blur(20px)}
+.mart img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;opacity:0;transform:translateY(14px) scale(.97);transition:opacity .7s ease,transform 1s cubic-bezier(.22,1,.36,1);
+  -webkit-mask-image:radial-gradient(closest-side,#000 78%,transparent);mask-image:radial-gradient(closest-side,#000 78%,transparent)}
+.mart img.on{opacity:.92;transform:none;animation:martFloat 7s ease-in-out 1s infinite}
+@keyframes martFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media (prefers-reduced-motion:reduce){.mart img{transition:opacity .3s}.mart img.on{animation:none}}
+@media (max-width:1100px){ .mhead{grid-template-columns:minmax(0,1fr) minmax(0,380px)} }
+@media (max-width:860px){
+  .mhead{display:block;position:relative}
+  .mart{position:absolute;right:calc(-1 * var(--page) + 2px);top:-74px;width:min(50vw,230px);margin:0;z-index:0}
+  .mart img.on{opacity:.6;-webkit-mask-image:radial-gradient(closest-side at 60% 45%,#000 60%,transparent);mask-image:radial-gradient(closest-side at 60% 45%,#000 60%,transparent)}
+  .mhl{position:relative;z-index:1}
+}
+
+/* ===== 26.11 типографика (Артём: «поработай над текстом, чтобы не прилипал и всё ровно и красиво было») =====
+   заголовки без висячих слов (номер дома не остаётся один на строке), абзацы без одиноких слов в конце, воздух под заголовками строк */
+h1,h2,h3,h4,.h,.big,.pr b,.faq summary,.hlname b,.bcbody h4,.helpcall b,.mine .mineh h3,.sh h2,#hdT,.cinfo h3,.pent b,.hdtext h3{text-wrap:balance}
+p,li,dd,.bcn,.what,.lead2,.mi span,.pr i,.sum,.note,.fgn p,.rv>p,.helpcall span,.ymf span{text-wrap:pretty}
+.contacts .big{line-height:1.15}
+/* «Программы» и «Частые вопросы» в две колонки: заголовок помещается в свою половину */
+@media (min-width:761px){ .duo .h{font-size:clamp(26px,3vw,52px)} }
+/* программы: пояснение не прилипает к названию */
+.pr{padding:16px 0;gap:24px}
+.pr b{display:block;line-height:1.15}
+.pr i{margin-top:7px;font-size:13.5px;line-height:1.5;max-width:56ch}
+/* меню кухни: состав не прилипает к названию блюда */
+.mi span{display:block;margin-top:5px;line-height:1.45}
+/* подпись под бронью и блок помощи */
+.booknote{margin-top:14px;line-height:1.5}
+/* «Сложно выбрать?» в залах — ссылка, а не ещё одна рамка */
+.hfcount .hfhelp{min-height:36px;padding:0;border:0;background:none;color:#fff;font:600 13.5px var(--text);text-decoration:underline;text-underline-offset:3px}
+.hfcount .hfhelp:hover{color:#ff5a64;border:0}
+/* карточки залов: строка значков не наезжает на цену, ровный шаг */
+.hl .hlb{gap:14px}
+.hlic{row-gap:6px}
+/* телефон: «Сколько часов» — подпись строкой, ниже счётчик и «до утра» рядом, ниже время */
+@media (max-width:760px){
+  .durrow .pl{flex-basis:100%}
+  .durrow{gap:10px 12px}
+  .durend{font-size:22px;margin-top:2px}
+  .pr{gap:14px}
+  .pr i{font-size:13px}
+}

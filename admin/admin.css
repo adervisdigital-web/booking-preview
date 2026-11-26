@@ -205,6 +205,41 @@ dialog .note{font-size:12px;color:var(--dim)}
 .rvq p{word-break:break-word}
 .rvrep{color:#9ab3ff;font-size:13px}
 .rvq .a{display:flex;flex-wrap:wrap;gap:6px}
+/* 25.11 оценка гостя после визита в карточке брони */
+.vrate{margin-top:8px;padding:8px 10px;border-radius:9px;background:rgba(255,184,0,.08);border:1px solid rgba(255,184,0,.3);font-size:13.5px;line-height:1.45}
+.vrate b{color:#ffb800;font-weight:400;letter-spacing:1px}
+.vrate.bad{background:rgba(255,60,70,.08);border-color:rgba(255,60,70,.4)}
+/* 25.11 предоплата по СБП в карточке брони */
+.ppbox{margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(255,179,71,.07);border:1px solid rgba(255,179,71,.35);display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.45}
+.ppbox i{font-style:normal;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#ffcf8a}
+.ppbox b{color:#ffd9a3}
+.ppbox>span{color:#b9b5c2;font-size:12.5px}
+.pprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pprow input{width:110px;min-height:42px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#1a1a20;color:#fff;font:600 16px system-ui,sans-serif}
+.pprow button,.ppbox .mb button{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#1f1f26;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer}
+.pprow button,.ppbox .mb .ppgot{background:#1f9d57;border-color:#1f9d57}
+.ppbox .mb{display:flex;gap:8px;flex-wrap:wrap}
+.ppbox>span.ppwarn{color:#ffb3b8;font-weight:600}
+/* 26.11 телефон и планшет: порядок по срочности — шапка, заявки, «перезвонить», день и расписание, лист ожидания, отзывы, инструменты
+   (раньше вся правая колонка, включая длинные отзывы, стояла выше шапки и расписания) */
+@media (max-width:1000px){
+  .admin{display:flex;flex-direction:column}
+  .am,.side{display:contents}
+  .ah{order:1;padding:14px 12px 0}
+  .sb{order:2;padding:0 12px}
+  .sb-req{order:2;padding-top:6px}.sb-cb{order:3}
+  .dline{order:4}.adays{order:5}.kpi{order:6}.now{order:7}.vt{order:8}.list{order:9}#gridBox{order:10}
+  .sb-wl{order:11}.sb-rv{order:12;padding-bottom:12px}.tools{order:13}
+  .dline,.adays,.kpi,.now,.vt,.list,#gridBox,.tools{margin-left:12px;margin-right:12px}
+  .sb-cb{padding-bottom:6px;border-bottom:1px solid var(--line)}
+}
+/* 26.11 лист ожидания: спокойный статус, «позвоните» выделено */
+.wlst{margin:6px 0 0;font-size:13px;line-height:1.45;color:#b9b5c2}
+.wlst .wlno{color:#ffcf8a}
+.wlst .wlcall{color:#ff8a92;font-weight:600}
+.forget{display:block;margin-top:12px;padding:8px 0;border:0;background:none;color:#8d8a96;font:500 13px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.forget:hover{color:#ff8a92}
+.ppok{margin-top:8px;color:#5ee39a;font-size:13.5px;font-weight:600}
 #dlgBody textarea{width:100%;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:15px;resize:vertical}
 
 /* 20.11 приложение: подсказка для iPhone */

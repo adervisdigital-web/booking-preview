@@ -646,3 +646,118 @@ h1{grid-column:2;align-self:start;font-size:clamp(54px,9.6vw,168px);line-height:
   #days .day i{letter-spacing:0}
 }
 @media (prefers-reduced-motion:reduce){.mnav:not([hidden]){animation:none}}
+
+/* 25.11 лист ожидания: занятый час нажимается, окно как у звонка, карточка в «Ваших бронях» */
+.wform .dim{opacity:1;pointer-events:auto}.wform #wSheet{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+@media (max-width:760px){ .wform #wSheet{transform:none} }
+.sl.b[data-wait]{cursor:pointer}
+.sl.b[data-wait]:hover{border-color:#ffb347;color:#ffd08a}
+.sl.b[data-wait]:focus-visible{outline:2px solid #ffb347;outline-offset:1px}
+.pkwait{margin:6px 0 0;font-size:12.5px;color:var(--smoke);line-height:1.4}
+.pkwait::before{content:'';display:inline-block;width:10px;height:10px;margin-right:7px;vertical-align:-1px;border-radius:2px;background:repeating-linear-gradient(135deg,#17121f 0 3px,#3a3148 3px 6px);border:1px solid #ffb347}
+.m.wait{border-color:rgba(255,179,71,.35)}.m.wait .mh span{color:#ffb347}
+/* 26.11 «Ваши брони» — карточки (Артём: «эту часть надо переделать, дизайн меняем»): фото зала слева, кнопки со значками */
+.mine{margin-bottom:18px}
+.mine .mineh{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}
+.mine .mineh h3{margin:0;font-family:var(--disp);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.02em;color:#fff}
+.mine .mineh span{font-size:13px;color:var(--smoke)}
+.bcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:14px;grid-auto-flow:dense;align-items:start}
+.bc .bcph{min-height:150px}
+.bc{--st:#8fb0ff;display:grid;grid-template-columns:132px minmax(0,1fr);border-radius:4px;overflow:hidden;background:#111114;border:1px solid var(--card-line);box-shadow:inset 3px 0 0 var(--st)}
+.bc.confirmed{--st:#3ad17f}.bc.offered,.bc.wait{--st:#ffb347}.bc.freed{--st:#3ad17f}.bc.ended,.bc.rejected,.bc.cancelled{--st:#5d5b64}
+.bcph{position:relative;min-height:100%;background:#1a1a1f}
+.bcph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bcph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.65))}
+.bc.ended .bcph img,.bc.rejected .bcph img,.bc.cancelled .bcph img{filter:grayscale(.85) brightness(.7)}
+.bcst{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;color:var(--st);font:600 11.5px var(--text);text-transform:uppercase;letter-spacing:.08em;line-height:1.2}
+.bcst::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--st);box-shadow:0 0 8px var(--st)}
+.bc .pay .payh span{color:#ffb347}
+.bcbody{display:flex;flex-direction:column;gap:8px;padding:14px 16px 14px;min-width:0}
+.bcbody h4{margin:0;font:700 20px/1.05 var(--disp);text-transform:uppercase;color:#fff}
+.bcw{margin:0;font:600 14px var(--text);color:#e9e6ee}
+.bcn{margin:0;font-size:13.5px;line-height:1.45;color:var(--smoke)}.bcn.small{font-size:12.5px;opacity:.85}.bcn a{color:#fff}
+.bcbody .row{margin-top:2px}
+.bcacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.bcb2{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:3px;border:1px solid rgba(255,255,255,.16);background:#18181d;color:#fff;font:600 13px var(--text);text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s}
+.bcb2:hover{border-color:rgba(255,255,255,.45)}
+.bcb2 svg,.bcon svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bcb2.gold{border-color:#ffb800;color:#ffd666}
+.bcb2.dim2{color:var(--smoke);border-color:transparent;background:none;padding:0 6px}
+.bcb2.dim2:hover{color:#fff}
+.bcb2:disabled{opacity:.6;cursor:wait}
+.bcon{display:inline-flex;align-items:center;gap:6px;min-height:40px;font:600 13px var(--text);color:#9be7b0}
+.bc .pay{margin-top:4px}
+@media (min-width:980px){ .bc:has(.paybody),.bcgrid.few>.bc{grid-column:span 2} }
+.bc{container-type:inline-size}
+.bc .payh b{white-space:nowrap}
+/* широкая карточка: сведения и кнопки слева, предоплата справа */
+@container (min-width:760px){
+  .bcbody{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);column-gap:24px;align-content:start;align-items:start}
+  .bc .pay .paybody{flex-wrap:nowrap;align-items:center}
+  .bc .pay .row .btn{font-size:13px;letter-spacing:.04em;white-space:nowrap;padding:0 12px}
+  .bcbody>*{grid-column:1}
+  .bcbody>.pay,.bcbody>.payok{grid-column:2;grid-row:1 / span 8;margin-top:0}
+  .bcbody>.bcacts{margin-top:6px}
+}
+.bc .pay .row .btn{min-height:46px;display:flex;align-items:center;justify-content:center;line-height:1.15}
+@media (min-width:1700px){ .bcgrid.few>.bc:only-child{grid-column:span 3} }
+.bc .paybody{flex-wrap:wrap}
+.bc .payok{margin:0}
+@media (max-width:520px){
+  .mine .mineh{flex-direction:column;gap:2px}
+  .bc .payh{flex-wrap:wrap}
+  .bc .payh b{font-size:17px;white-space:nowrap}
+  .bc .pay .row{flex-direction:column}
+  .bc .pay .row .btn{width:100%}
+  .bc{grid-template-columns:minmax(0,1fr)}
+  .bc .bcph{height:110px;min-height:0}
+  .bcb2{flex:1 1 auto;justify-content:center}
+  .bcb2.dim2{flex:0 0 auto}
+}
+
+/* 26.11 кабинет гостя: строка «Мои брони» над бронью и окно входа через Telegram */
+.gform .dim{opacity:1;pointer-events:auto}.gform #gSheet{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+@media (max-width:760px){ .gform #gSheet{transform:none} }
+.acct{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 14px;padding:10px 14px;border-radius:4px;border:1px solid var(--card-line);background:#111114;font-size:14px;color:var(--smoke)}
+.acct[hidden]{display:none}
+.acct b{color:#fff;font-weight:600}
+.acct .lnk{min-height:40px}
+.acctgo{min-height:40px;padding:0 16px;border-radius:3px;border:1px solid #2aabee;background:none;color:#fff;font:600 14px var(--text);cursor:pointer;white-space:nowrap}
+.acctgo:hover{background:#2aabee}
+.tglogin{display:flex;align-items:center;justify-content:center;margin-top:16px;min-height:52px;background:#2aabee!important;border-color:#2aabee;color:#fff;text-decoration:none}
+.tglogin[aria-disabled="true"]{opacity:.5;pointer-events:none}
+.gwait{margin-top:12px;font-size:14px;line-height:1.45;color:#9fd8f7}
+.gwait::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border-radius:50%;border:2px solid #2aabee;border-right-color:transparent;animation:gspin .8s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gwait::before{animation:none}}
+
+/* 25.11 предоплата по СБП в «Ваших бронях» */
+.pay{margin-top:10px;padding:14px;border-radius:4px;border:1px solid rgba(255,179,71,.45);background:linear-gradient(135deg,rgba(255,179,71,.08),transparent 60%),#121216}
+.payh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.payh b{font-family:var(--disp);font-weight:700;font-size:18px;color:#fff}
+.m .payh span{font-size:12.5px;font-weight:600;color:#ffb347;text-transform:uppercase;letter-spacing:.08em}
+.paysteps .ph{display:none}
+@media (max-width:760px){ .paysteps .pc{display:none} .paysteps .ph{display:inline} }
+.paybody{display:flex;gap:16px;align-items:center;margin-top:10px}
+.payqr{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.payqr img{display:block;width:140px;height:140px;border-radius:6px;background:#fff}
+.payqr figcaption{font-size:11.5px;color:var(--smoke)}
+.paysteps{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;color:#dedbe3}
+.paysteps li{margin:2px 0}.paysteps b{color:#fff}
+.pay .row{margin-top:12px}
+.pay .paygo{background:var(--neon-r);text-align:center;text-decoration:none}
+.payok{margin-top:8px;font-size:13.5px;color:#9be7b0}
+.payok::before{content:'✓ '}
+@media (max-width:760px){ .payqr{display:none} }
+
+/* 25.11 после визита: окно оценки вечера */
+.vform .dim{opacity:1;pointer-events:auto}.vform #vSheet{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+@media (max-width:760px){ .vform #vSheet{transform:none} }
+.vstars{justify-content:center;gap:10px;margin:16px 0 6px}
+.vstars button{font-size:42px}
+.vthx{margin-top:12px;font-size:14.5px;line-height:1.5;color:var(--paper)}
+.vlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.vlinks .mb2{flex:1 1 auto;justify-content:center;text-align:center}
+.m.confirmed span.vmine,.vmine{color:#ffb800;letter-spacing:2px;font-size:15px}
+.m.confirmed.ended .mh span{color:var(--smoke)}
+.m.wait.freed{border-color:#3ad17f;box-shadow:0 0 0 1px rgba(58,209,127,.35),0 10px 30px rgba(58,209,127,.12)}.m.wait.freed .mh span{color:#3ad17f}
