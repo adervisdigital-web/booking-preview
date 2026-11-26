@@ -37,10 +37,10 @@
           <div class="tools"><button type="button" id="repBtn">Отчёт за месяц</button><button type="button" id="statsBtn">Статистика сайта</button><button type="button" id="csv">Выгрузить месяц в таблицу</button><button type="button" id="snd"></button><button type="button" id="pushBtn" hidden></button><button type="button" id="appBtn" hidden>Установить приложение</button><button type="button" id="tourBtn" class="tourb">Обучение: что где находится</button><a href="help.html" target="_blank" rel="noopener">Памятка</a>
             <p class="keys"><b>Клавиши:</b> <kbd>/</kbd> поиск · <kbd>N</kbd> новая бронь · <kbd>←</kbd><kbd>→</kbd> дни · <kbd>T</kbd> сегодня · <kbd>G</kbd> сетка / список</p>
             <button type="button" id="out" class="outb">Выйти</button></div></details></div>
-      <div class="dline"><h2 class="dtitle" id="dTitle"></h2>
+      <div class="dline"><div class="shift"><b class="clock" id="clock">--:--</b><span class="shst" id="shiftSt"></span></div><h2 class="dtitle" id="dTitle"></h2>
         <div class="dsel"><button type="button" id="prev" aria-label="Предыдущий день">‹</button><input type="date" id="pick" aria-label="Дата"><button type="button" id="next" aria-label="Следующий день">›</button><button type="button" class="today" id="today">Сегодня</button></div></div>
       <nav class="adays" id="adays" aria-label="Дни: заявки и брони"></nav>
-      <div class="kpi"><button type="button" class="r" id="kReqBtn"><i>Новые заявки</i><b id="kReq">0</b></button><div><i>Брони</i><b id="kB">0</b></div><div><i>Выручка дня</i><b id="kSum">0 ₽</b></div><div><i>Загрузка залов</i><b id="kLoad">0%</b><span class="bar"><span id="kLoadBar"></span></span></div><div id="kFreeBox"><i>Свободно сейчас</i><b id="kFree">—</b></div></div>
+      <div class="kpi"><button type="button" class="r" id="kReqBtn"><i>Новые заявки</i><b id="kReq">0</b><small class="go">разобрать →</small></button><div><i>Брони</i><b id="kB">0</b></div><div><i>Выручка дня</i><b id="kSum">0 ₽</b></div><div><i>Загрузка залов</i><b id="kLoad">0%</b><span class="bar"><span id="kLoadBar"></span></span></div><div id="kFreeBox"><i>Свободно сейчас</i><b id="kFree">—</b></div></div>
       <section class="now" id="now" hidden><h3>Сейчас в залах</h3><div class="nowl" id="nowList"></div></section>
       <div class="vt"><div class="seg sm" role="tablist"><button type="button" id="vList">Список</button><button type="button" id="vGrid">Сетка</button></div></div>
       <div class="list" id="list"></div>

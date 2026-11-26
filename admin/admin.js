@@ -54,6 +54,19 @@
       return `<button type="button" class="ad${s === S.date ? ' on' : ''}" data-goto="${s}" aria-label="${E(dayLabel(s))}: заявок ${req[s] || 0}, броней ${counts[s] ?? '…'}"><i>${k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[dd.getUTCDay()]}</i><b>${dd.getUTCDate()}</b>${req[s] ? `<u>${req[s]}</u>` : ''}<small>${counts[s] ? `брони: ${counts[s]}` : '&nbsp;'}</small></button>`; }).join('');
   }
 
+  // ---------- 26.11 табло смены: часы по Перми и состояние смены ----------
+  function drawClock() {
+    if (!C) return;
+    const t = new Date(Date.now() + C.tzOffset * 3600e3), h = t.getUTCHours(), m = t.getUTCMinutes();
+    $('clock').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const close = (C.from + C.hours) % 24, open = C.from + C.hours > 24 ? (h >= C.from || h < close) : (h >= C.from && h < close);
+    $('shiftSt').textContent = open ? `смена идёт · до ${String(close).padStart(2, '0')}:00` : `закрыто · откроемся в ${String(C.from).padStart(2, '0')}:00`;
+    $('shiftSt').classList.toggle('on', open);
+  }
+  setInterval(drawClock, 15000);
+  // фото зала для плиток и строк расписания; пути сайта от корня, а кабинет лежит в /admin/
+  const photoOf = x => { const p = x && (x.thumb || x.photo); if (!p) return 'none'; const u = /^(https?:)?\//.test(p) ? p : '../' + p; return `url('${u.replace(/'/g, '%27')}')`; };
+  const hallVars = x => `--ph:${photoOf(x)};--hc:${/^#[0-9a-f]{3,8}$/i.test(x.c1 || '') ? x.c1 : '#e8222e'}`;
   // ---------- «Сейчас»: что происходит в каждом зале в эту минуту ----------
   function drawNow() {
     const i = nowIdx(), el = $('now');
@@ -67,12 +80,12 @@
       if (cur) {
         const end = cur.start + cur.hours, ending = end - 1 === i;
         const st = cur.visit === 'arrived' ? 'в зале' : cur.visit === 'noshow' ? 'не пришли' : 'ждём гостей';
-        return `<button type="button" class="nw busy${ending ? ' ending' : ''}${cur.visit === 'arrived' ? ' in' : cur.visit === 'noshow' ? ' ns' : ''}" data-b="${cur.id}"><b>${E(x.name)}</b><span>${E(cur.name || 'Гости')} · до ${hh(end)}:00</span><em>${ending ? 'заканчивают' : st}</em></button>`;
+        return `<button type="button" class="nw busy${ending ? ' ending' : ''}${cur.visit === 'arrived' ? ' in' : cur.visit === 'noshow' ? ' ns' : ''}" style="${hallVars(x)}" data-b="${cur.id}"><b>${E(x.name)}</b><span>${E(cur.name || 'Гости')} · до ${hh(end)}:00</span><em>${ending ? 'заканчивают' : st}</em></button>`;
       }
       const soon = next && next.start === i + 1;
       // 26.11 «до закрытия» у всех десяти — шум; час пишем, только если зал свободен не до конца дня
-      if (!soon) { freeNow.push(x.id); return `<button type="button" class="nw free" data-new="${x.id}" data-i="${i}" title="Записать гостя в ${E(x.name)} с ${hh(i)}:00"><b>${E(x.name)}</b><span>${next ? `свободен до ${hh(next.start)}:00` : 'свободен до закрытия'}</span><em>+ записать</em></button>`; }
-      return `<button type="button" class="nw free soon" data-new="${x.id}" data-i="${i}"><b>${E(x.name)}</b><span>свободен до ${hh(next.start)}:00</span><em>в ${hh(next.start)}:00 ${E(next.name || 'бронь')}</em></button>`;
+      if (!soon) { freeNow.push(x.id); return `<button type="button" class="nw free" style="${hallVars(x)}" data-new="${x.id}" data-i="${i}" title="Записать гостя в ${E(x.name)} с ${hh(i)}:00"><b>${E(x.name)}</b><span>${next ? `свободен до ${hh(next.start)}:00` : 'свободен до закрытия'}</span><em>+ записать</em></button>`; }
+      return `<button type="button" class="nw free soon" style="${hallVars(x)}" data-new="${x.id}" data-i="${i}"><b>${E(x.name)}</b><span>свободен до ${hh(next.start)}:00</span><em>в ${hh(next.start)}:00 ${E(next.name || 'бронь')}</em></button>`;
     }).join('');
     $('nowList').innerHTML = tiles;
     $('kFree').textContent = freeNow.length ? `${freeNow.length} из ${C.halls.length}` : 'все заняты';
@@ -116,7 +129,7 @@
         const ic = `${b.prepaid ? '<em class="ic pay" title="Предоплата внесена">₽</em>' : ''}${b.comment ? `<em class="ic cm" title="${E(b.comment)}">✎</em>` : ''}${b.source === 'phone' ? '<em class="ic ph" title="Бронь по телефону">тел</em>' : ''}`;
         return `<button type="button" class="bk ${cls(b)}${b.visit === 'arrived' ? ' in' : b.visit === 'noshow' ? ' ns' : ''}${live ? ' live' : ''}${ending ? ' ending' : ''}${ni >= end ? ' gone' : ''}" data-b="${b.id}" style="left:${b.start / C.hours * 100}%;width:${b.hours / C.hours * 100}%" title="${E(`${b.name || 'По телефону'} · ${span(b.start, b.hours)}${b.comment ? ' · «' + b.comment + '»' : ''}`)}"><span class="bkn">${E(b.name || 'По телефону')}</span><small>${st}${ending ? ' · заканчивают' : ''}</small>${ic ? `<span class="ics">${ic}</span>` : ''}</button>`; };
       $('grid').innerHTML = `<div class="hrs"><span></span><div class="hh" style="grid-template-columns:${cols}">${Array.from({ length: C.hours }, (_, i) => `<span class="${i === ni ? 'cur' : ''}${C.from + i >= 24 ? ' nt' : ''}">${hh(i)}</span>`).join('')}${nowPos >= 0 ? `<b class="nowt" style="left:${nowPos}%">${hh(ni)}:${String(mins).padStart(2, '0')}</b>` : ''}</div></div>` +
-        C.halls.map(x => `<div class="gr"><div class="n">${E(x.name)}<i>${rub(x.price)}/ч</i></div><div class="cells" style="grid-template-columns:${cols}">
+        C.halls.map(x => `<div class="gr"><div class="n" style="${hallVars(x)}"><span class="nth" aria-hidden="true"></span><span class="nt2">${E(x.name)}<i>${rub(x.price)}/ч</i></span></div><div class="cells" style="grid-template-columns:${cols}">
           ${Array.from({ length: C.hours }, (_, i) => `<div class="cell${i < d.past - 1 ? ' past' : ''}${C.from + i >= 24 ? ' nt' : ''}" data-h="${x.id}" data-i="${i}"></div>`).join('')}
           ${d.bookings.filter(b => b.hall_id === x.id).map(bk).join('')}${nowLine}
         </div></div>`).join('');
@@ -532,7 +545,8 @@
     }
     function show(k) {
       i = Math.max(0, Math.min(steps.length - 1, k)); const st = steps[i], el = st.s && document.querySelector(val(st.s));
-      box.innerHTML = `<p class="tk">Обучение · шаг ${i + 1} из ${steps.length}</p><h4>${E(val(st.t))}</h4><p class="td">${E(val(st.d))}</p>
+      const p2 = n => String(n).padStart(2, '0');
+      box.innerHTML = `<p class="tk"><span>Брифинг смены</span><b>кадр ${p2(i + 1)} / ${p2(steps.length)}</b></p><h4>${E(val(st.t))}</h4><p class="td">${E(val(st.d))}</p>
         <div class="tb"><button type="button" data-tour="skip" class="tskip">${i === steps.length - 1 ? '' : 'Пропустить'}</button><span>${i ? '<button type="button" data-tour="prev">Назад</button>' : ''}<button type="button" data-tour="next" class="tnext">${i === steps.length - 1 ? 'Начать работу' : 'Дальше'}</button></span></div>
         <div class="tdots">${steps.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>`;
       if (el) { el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant' }); setTimeout(place, 60); } else place();
@@ -558,7 +572,7 @@
   let timer;
   function showLogin() { clearInterval(timer); $('app').hidden = true; $('login').hidden = false; }
   function showApp(name) {
-    $('login').hidden = true; $('app').hidden = false; $('who').textContent = name;
+    $('login').hidden = true; $('app').hidden = false; $('who').textContent = name; drawClock();
     S.date = S.date || C.today; $('pick').value = S.date; S.seen = null; drawSound();
     load(true).then(() => { if (!store.get('tour', 0)) setTimeout(() => tour.start(), 900); }).catch(onErr); loadCounts().catch(() => {});   // 26.11 первый вход — обучение
     let tick = 0; clearInterval(timer); timer = setInterval(() => { if (!$('dlg').open) { load().catch(onErr); if (++tick % 8 === 0) loadCounts().catch(() => {}); } else if (!document.hidden) api(`/day?date=${S.date}`).then(d => { const f = d.pending.filter(q => q.status === 'request' && S.seen && !S.seen.has(q.id)); if (f.length) { f.forEach(q => S.seen.add(q.id)); alertNew(f); } }).catch(() => {}); }, 7000);

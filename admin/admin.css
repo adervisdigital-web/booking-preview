@@ -371,3 +371,70 @@ kbd{display:inline-block;min-width:18px;padding:0 5px;border-radius:3px;border:1
   .ah .more{margin-left:auto}
   .nowl{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ===================== 26.11 «ПУЛЬТ СМЕНЫ» (Артём: «убираем шаблонные решения, улучшаем дальше») =====================
+   Свой характер кино-нуара, как у сайта: перфорация плёнки, табло, фото залов, бегунок «сейчас», заявки-билеты. Удобство не трогаем. */
+:root{--perf:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 9px,transparent 9px 16px);--notch:#0c0c0f}
+/* табло смены: часы по Перми и состояние смены */
+.dline{align-items:center;gap:18px}
+.shift{display:flex;flex-direction:column;align-items:flex-start;padding-right:18px;border-right:1px solid var(--ln)}
+.clock{font:700 36px/1 Unbounded;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 26px rgba(232,34,46,.4)}
+.shst{margin-top:5px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.shst.on{color:#5ee39a}
+.shst.on::before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#22c574;box-shadow:0 0 0 0 rgba(34,197,116,.6);animation:kpulse 2s infinite;vertical-align:1px}
+.dtitle{font-size:20px!important;color:#cfccd6}
+/* показатели как табло: перфорация сверху и снизу, крупные цифры, без коробок */
+.kpi{position:relative;padding:8px 0!important;background:linear-gradient(180deg,#101014,#0a0a0d)!important}
+.kpi::before,.kpi::after{content:'';position:absolute;left:10px;right:10px;height:4px;background:var(--perf);opacity:.45;pointer-events:none}
+.kpi::before{top:5px}.kpi::after{bottom:5px}
+.kpi>div,.kpi>button{padding:14px 18px!important;border-left:1px dashed rgba(255,255,255,.09)!important}
+.kpi>:first-child{border-left:0!important}
+.kpi b{font-size:28px!important;font-variant-numeric:tabular-nums}
+.kpi .go{display:none}
+.kpi .r.hot{background:linear-gradient(135deg,#c3141f,#e8222e 60%,#ff4b55)!important;box-shadow:0 10px 30px rgba(232,34,46,.35)}
+.kpi .r.hot i{color:rgba(255,255,255,.85)}.kpi .r.hot b{color:#fff!important}
+.kpi .r.hot .go{display:block;margin-top:4px;font-size:12px;font-weight:700;color:#fff;letter-spacing:.02em}
+.kpi .r.hot::after{background:#fff;top:16px;right:16px}
+/* «Сейчас в залах»: каждый зал — маленькая афиша с его фото */
+.nw{position:relative;overflow:hidden;isolation:isolate;min-height:92px!important;display:flex!important;flex-direction:column;justify-content:flex-end;border-left-width:3px!important}
+.nw::before{content:'';position:absolute;inset:0;z-index:-2;background:var(--ph,none) center/cover;opacity:.38;transition:opacity .25s,transform .5s}
+.nw::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,12,.15) 0%,rgba(10,10,12,.92) 70%)}
+.nw:hover::before{opacity:.55;transform:scale(1.06)}
+.nw b{font-family:Unbounded;font-size:13px!important;letter-spacing:-.01em;text-transform:uppercase}
+.nw.free{box-shadow:inset 0 0 0 1px rgba(34,197,116,.3),0 0 26px -8px rgba(34,197,116,.55)}
+.nw.free::before{opacity:.5}
+.nw.free em{font-weight:700}
+.nw.ns::before{filter:grayscale(1)}
+/* расписание как монтажная лента */
+.hrs,.gr{grid-template-columns:162px 1fr!important}
+.hrs{position:relative;padding:16px 0 6px!important}
+.hrs::before{content:'';position:absolute;left:162px;right:0;top:3px;height:5px;background:var(--perf);opacity:.4}
+.hrs .hh span{font-family:Unbounded;font-size:10.5px;font-weight:700}
+.gr .n{flex-direction:row!important;align-items:center;justify-content:flex-start!important;gap:10px;padding-right:8px}
+.nth{flex:none;width:40px;height:40px;border-radius:4px;background:var(--ph,none) center/cover,#222;box-shadow:0 0 0 1px rgba(255,255,255,.1),-3px 0 0 0 var(--hc),-3px 0 14px -2px var(--hc)}
+.nt2{display:flex;flex-direction:column;min-width:0;font-weight:600}
+.nt2 i{font-style:normal;font-size:11px;color:var(--mut);font-weight:500}
+.nowt::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--red);border-bottom:0}
+.nowt{top:-4px!important;font-family:Unbounded!important;letter-spacing:.02em}
+/* заявки как билеты: вырезы по бокам и линия отрыва перед кнопками */
+.req{position:relative;background:linear-gradient(160deg,#18181f,#121217)!important;border-color:rgba(255,255,255,.09)!important}
+.req .a2{position:relative;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.16)}
+.req .a2::before,.req .a2::after{content:'';position:absolute;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--notch);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.req .a2::before{left:-23px}.req .a2::after{right:-23px}
+.req b{font-family:Unbounded;font-size:13.5px!important;letter-spacing:-.01em}
+.rday{letter-spacing:.1em}
+/* обучение как брифинг смены */
+.tourbox{padding-top:20px!important;overflow:hidden}
+.tourbox::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:var(--perf);opacity:.5}
+.tourbox .tk{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tourbox .tk b{font:700 12px Unbounded;letter-spacing:.04em;color:#fff;text-transform:none}
+.tourspot{box-shadow:0 0 0 9999px rgba(4,4,6,.76),0 0 0 2px #ff4b55,0 0 0 5px rgba(47,92,255,.5),0 0 40px rgba(232,34,46,.35)!important}
+@media (max-width:1000px){
+  :root{--notch:var(--g0)}
+  .dline{flex-wrap:wrap;gap:10px 14px}
+  .shift{border-right:0;padding-right:0;flex-direction:row;align-items:baseline;gap:10px}
+  .clock{font-size:30px}
+  .hrs,.gr{grid-template-columns:132px 1fr!important}
+  .hrs::before{left:132px}
+  .nth{width:32px;height:32px}
+}
