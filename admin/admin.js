@@ -685,8 +685,12 @@
     else if (k === 'g' || k === 'п') (S.view === 'grid' ? $('vList') : $('vGrid')).click();
   });
   $('pick').addEventListener('change', () => { if ($('pick').value) go($('pick').value); });
-  // кнопка «Календарь»: открыть системный выбор даты по нажатию на всю кнопку
-  document.querySelector('.dcal').addEventListener('click', ev => { if (ev.target.id === 'pick') return; ev.preventDefault(); try { $('pick').showPicker(); } catch { $('pick').focus(); } });
+  // кнопка «Календарь»: открыть системный выбор даты по нажатию на всю кнопку.
+  // Невидимое поле даты лежит поверх кнопки, и клик приходится в него; Chrome по клику в поле только ставит курсор,
+  // поэтому открываем выбор даты сами при любом нажатии. С клавиатуры: Enter или пробел на поле.
+  const openPick = ev => { ev.preventDefault(); const p = $('pick'); if (!p.value) p.value = S.date || ''; try { p.showPicker(); } catch { p.focus(); } };
+  document.querySelector('.dcal').addEventListener('click', openPick);
+  $('pick').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') openPick(ev); });
   $('dlg').addEventListener('close', () => { S.cur = null; });
 
   // ---------- 26.11 обучение администратора: экскурсия по кабинету по шагам (Артём: «чтобы прошёл по шагам, что где находится») ----------
