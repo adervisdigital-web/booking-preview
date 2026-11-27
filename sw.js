@@ -1,8 +1,8 @@
 // Приложение сайта брони (PWA): быстрый запуск и работа без сети, уведомления с кнопками.
 // Кэш: оболочка сайта и кабинета; данные гостей и кабинета не кэшируются (кроме расписания для гостей — на случай без сети).
-const CACHE = 'chp-v3';
+const CACHE = 'chp-v4';
 const SHELL = ['./', 'app.css', 'site.css', 'theme.css', 'brand.css', 'guest.js', 'pricing.js', 'pwa.js', 'boot.js', 'appnav.js', 'offline.html', 'icon-192.png', 'icon-512.png',
-  'brand/logo-96.png', 'brand/logo-320.png', 'admin/', 'admin/admin.css', 'admin/admin.js'];
+  'brand/logo-96.webp', 'brand/logo-320.webp', 'admin/', 'admin/admin.css', 'admin/admin.js'];
 const scope = self.registration.scope;
 const at = p => new URL(p, scope).href;
 

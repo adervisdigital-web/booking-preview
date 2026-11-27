@@ -453,3 +453,49 @@ html.app .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:22;
 /* 27.11 узкие телефоны (320–380): цена программы под названием, шапка лендинга без вылета бургера за край */
 @media (max-width:380px){ .pr{flex-direction:column;align-items:flex-start;gap:4px} }
 @media (max-width:359px){ html:not(.app) .topbar{gap:8px} .topbook{padding:9px 10px;letter-spacing:.03em;font-size:12.5px} .burger{margin-left:0} }
+
+/* ===== 27.11 Текст и адаптация: проверка на 320–1440 px и замечания по читаемости ===== */
+/* шапка: на планшете вместо номера текстом — трубка (иначе бургер вылезал за край); на узком телефоне кнопка «Бронь» */
+.topbook .tbs{display:none}
+@media (max-width:1100px){ .topbar:has(.topcall:not([hidden])) .toptel{display:none} }
+@media (max-width:400px){ .topbook .tbl{display:none} .topbook .tbs{display:inline} }
+/* «Свободно сегодня»: название и время — друг под другом, а не на фиксированных отступах (длинные названия налезали на время) */
+.win{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px 10px 10px 12px}
+.win .wn,.win .wt{position:relative;left:auto;right:auto;bottom:auto;z-index:1;line-height:1.15;overflow-wrap:break-word}
+.win .wt{color:var(--smoke)}
+@media (max-width:420px){ .win .wn{font-size:12.5px;letter-spacing:0} .win .wt{font-size:12px;letter-spacing:.02em} }
+/* выбор дня: «сегодня/завтра» коротко на узких экранах */
+#days .day i .ds{display:none}
+@media (max-width:480px){ #days .day i .dl{display:none} #days .day i .ds{display:inline} #days .day i{font-size:12px} }
+/* лента залов: длинное название («Территория игр») переносится, а не обрезается */
+.hcn{overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:420px){ .hcn{font-size:13.5px} }
+/* итог брони и нижняя панель: текст переносится, ничего не обрезается */
+.bar .w b,.bar .w span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+@media (max-width:400px){ .ctotal{grid-template-columns:minmax(0,1fr)} .ctp{text-align:left} }
+.facts dt{white-space:normal}
+@media (max-width:760px){ .facts dt{font-size:clamp(15px,4.6vw,22px)} }
+.hst i{white-space:normal;overflow:visible;line-height:1.3}
+@media (min-width:1100px){ .duo .h{white-space:normal} }
+/* окно зала: заголовок помещается, описание прокручивается, а не обрезается */
+.hdtext h3{font-size:clamp(24px,2.6vw,46px)!important;line-height:1.08;overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:760px){ .hdtext h3{font-size:clamp(22px,7.5vw,30px)!important} }
+@media (min-width:761px){ .hdlg>div>.hdtext{overflow:auto} }
+/* контраст: занятые часы (на них можно встать в лист ожидания), бледные залы, подсказки полей, источник отзывов, номера разделов */
+.sl.b{color:#8a8499}
+.row2.faded{opacity:1}.row2.faded:hover{opacity:1}.row2.faded .rn img{opacity:.45;filter:grayscale(1)}.row2.faded .rn b{color:#c9c6cf}
+.fld i em,.focc i em{opacity:1;color:#8f8c99}
+.rvsrc{color:var(--smoke)}
+.block .h::before{color:#ff4b55}
+/* кнопки с текстом: высота не фиксирована (крупный шрифт или межстрочный интервал не обрезают надпись) */
+.pkgo,.ctotal .pkgo,.hdgo,.hdfoot .hdgo,.take,.cbtn,.mtab,.rvmore,.dpcal,.chip,.focc .chip{height:auto!important;padding-block:6px;line-height:1.2}
+.pkgo{min-height:48px}.ctotal .pkgo{min-height:52px}.hdgo{min-height:56px}.hdfoot .hdgo{min-height:54px}.take{min-height:32px}.cbtn{min-height:40px}.mtab,.rvmore{min-height:44px}.dpcal{min-height:42px}.chip{min-height:40px}.focc .chip{min-height:34px}
+/* мелкий текст: не меньше 12 px */
+.hcfit,.hcw,.hccap,.rn .rec,.hcph .rec,.ctp small,.payqr figcaption,.hst i,.tplay,.day .av{font-size:12px}
+.hccap,.hcph .rec{letter-spacing:.04em}
+.fgl,.hfl,.bcst,.kicker{font-size:12px;letter-spacing:.06em}
+/* межстрочный интервал заглавных: Й, Д, Щ не задевают соседнюю строку */
+.cinfo h3,.hlname b{line-height:1.08}
+h1{line-height:1.02}
+/* длина строки абзацев */
+.booknote,.menunote,.bookhelp,.menuhint{max-width:68ch}

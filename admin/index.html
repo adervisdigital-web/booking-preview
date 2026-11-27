@@ -20,7 +20,7 @@
   <div class="toast" id="toast" role="status"><div class="ic" id="tIc">✓</div><div><b id="tT"></b><span id="tS"></span></div></div>
 
   <form id="login" class="login" novalidate hidden>
-    <img class="loginlogo" src="../brand/logo-192.png" alt="" width="96" height="89"><h1 class="brand">БРОНЬ ЗАЛОВ</h1><p class="role">кабинет администратора</p>
+    <img class="loginlogo" src="../brand/logo-192.webp" alt="" width="96" height="89"><h1 class="brand">БРОНЬ ЗАЛОВ</h1><p class="role">кабинет администратора</p>
     <label class="fld"><i>Логин</i><input id="lLogin" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin или почта" required></label>
     <label class="fld"><i>Пароль</i><input id="lPass" type="password" autocomplete="current-password" required></label>
     <p class="err" id="lErr" role="alert"></p>
@@ -29,7 +29,7 @@
 
   <div class="admin" id="app" hidden>
     <div class="am">
-      <div class="ah"><img class="alogo" src="../brand/logo-96.png" alt="" width="40" height="37"><div class="brand sm" id="aName"></div><span class="role" id="who"></span>
+      <div class="ah"><img class="alogo" src="../brand/logo-96.webp" alt="" width="40" height="37"><div class="brand sm" id="aName"></div><span class="role" id="who"></span>
         <!-- 26.11 разделы кабинета: «Расписание», «Аналитика», «Настройки» (на телефоне — нижняя панель) -->
         <nav class="anav" id="anav" aria-label="Разделы кабинета">
           <button type="button" data-sec="day" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Расписание</span></button>
@@ -41,7 +41,16 @@
 </div>
       <div class="dline"><div class="shift"><b class="clock" id="clock">--:--</b><span class="shst" id="shiftSt"></span></div><h2 class="dtitle" id="dTitle"></h2>
         <div class="dsel"><button type="button" class="today" id="today" hidden>← К сегодня</button><button type="button" id="prev" aria-label="Предыдущий день" title="Предыдущий день (←)">‹</button><button type="button" id="next" aria-label="Следующий день" title="Следующий день (→)">›</button>
-          <label class="dcal" title="Выбрать любую дату"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Календарь</span><input type="date" id="pick" aria-label="Выбрать дату в календаре"></label></div></div>
+          <button type="button" class="dcal" id="calBtn" title="Выбрать любую дату" aria-label="Календарь: выбрать дату" aria-haspopup="dialog" aria-expanded="false" aria-controls="calPop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Календарь</span></button></div>
+        <!-- 27.11 свой календарь, как у гостей (вместо системного окна браузера): любые даты, точка — есть брони -->
+        <div class="acal" id="calPop" role="dialog" aria-label="Календарь" hidden>
+          <div class="cpt"><b>Выберите дату</b><button type="button" class="cpx" id="calX" aria-label="Закрыть календарь">×</button></div>
+          <div class="cmh"><button type="button" class="dparr" data-cm="-1" aria-label="Предыдущий месяц">‹</button><b id="calTitle" aria-live="polite" aria-atomic="true"></b><button type="button" class="dparr" data-cm="1" aria-label="Следующий месяц">›</button></div>
+          <div class="cwd" aria-hidden="true"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span class="we">пт</span><span class="we">сб</span><span class="we">вс</span></div>
+          <div class="cgridd" id="calGrid" role="group" aria-labelledby="calTitle"></div>
+          <p class="cnote">Точка — есть подтверждённые брони.<span class="ckeys"> Стрелки — по дням, Enter — открыть день.</span></p>
+        </div>
+        <div class="acaldim" id="calDim"></div></div>
       <nav class="adays" id="adays" aria-label="Дни: заявки и брони"></nav>
       <div class="kpi"><button type="button" class="r" id="kReqBtn"><i>Новые заявки</i><b id="kReq">0</b><small class="go">разобрать →</small></button><div><i>Брони</i><b id="kB">0</b></div><div><i>Выручка дня</i><b id="kSum">0 ₽</b></div><div><i>Загрузка залов</i><b id="kLoad">0%</b><span class="bar"><span id="kLoadBar"></span></span></div><div id="kFreeBox"><i>Свободно сейчас</i><b id="kFree">—</b></div></div>
       <section class="now" id="now" hidden><h3>Сейчас в залах</h3><div class="nowl" id="nowList"></div></section>
@@ -63,7 +72,7 @@
   <section class="dir set" id="set" hidden aria-label="Настройки">
     <div class="dwrap swrap">
       <header class="dhd"><div><p class="dk">Кабинет</p><h2>Настройки</h2></div><div class="dctl"><button type="button" class="dx" data-sclose aria-label="Закрыть">×</button></div></header>
-      <nav class="snav" aria-label="Разделы настроек"><a href="#s-dev">Это устройство</a><a href="#s-rules">Правила брони</a><a href="#s-acc">Учётная запись</a><a href="#s-help">Помощь</a></nav>
+      <nav class="snav" aria-label="Разделы настроек"><a href="#s-dev">Это устройство</a><a href="#s-rules">Правила брони</a><a href="#s-xl">Excel</a><a href="#s-acc">Учётная запись</a><a href="#s-help">Помощь</a></nav>
       <div class="sbody">
 
       <section class="sgrp" id="s-dev"><h3>Это устройство</h3><p class="sdesc">Действуют только на этом телефоне или компьютере.</p>
@@ -77,12 +86,30 @@
         <form id="rulesForm" novalidate>
           <div class="srow"><div><b>Отмена брони гостем</b><span>Подтверждённую бронь гость отменит на сайте сам, если до начала осталось не меньше</span></div>
             <select id="rCancel" class="sinp" aria-label="Срок онлайн-отмены"><option value="0">в любое время</option><option value="1">1 часа</option><option value="2">2 часов</option><option value="3">3 часов</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">суток</option><option value="48">двух суток</option></select></div>
-          <div class="srow"><div><b>Предоплата по умолчанию</b><span>Сумма, которая подставится в карточке брони при «Попросить предоплату»</span></div>
-            <label class="sinp sum"><input id="rPrepay" type="number" min="100" max="100000" step="100" inputmode="numeric" aria-label="Предоплата по умолчанию"><span>₽</span></label></div>
           <div class="srow"><div><b>Вопрос «Как прошёл вечер?»</b><span>Через час после визита гость получит просьбу оценить вечер</span></div><button type="button" class="sw" id="rAsk" role="switch" aria-checked="true"><i></i></button></div>
           <div class="srow"><div><b>Лист ожидания на сайте</b><span>Гость может нажать на занятое время, чтобы ему сообщили, если оно освободится</span></div><button type="button" class="sw" id="rWait" role="switch" aria-checked="true"><i></i></button></div>
           <div class="sactions"><p class="smsg" id="rMsg" role="status"></p><button type="submit" class="btn" id="rSave" disabled>Сохранить правила</button></div>
         </form>
+      </section>
+
+      <!-- 27.11 Excel: выгрузка броней, гостей и цен; загрузка броней и цен — сначала проверка, потом сохранение -->
+      <section class="sgrp" id="s-xl"><h3>Excel</h3><p class="sdesc">Таблицы для работы в Excel. При загрузке кабинет сначала покажет, что изменится, и только потом сохранит.</p>
+        <form class="srow" id="xlRange" novalidate>
+          <div><b id="xlBkT">Брони за период</b><span>Дата, зал, время, гость, телефон, сумма, предоплата, явка</span></div>
+          <div class="xlctl" role="group" aria-labelledby="xlBkT">
+            <label class="xldate" for="xlFrom">с</label><input class="sinp" type="date" id="xlFrom" name="from" required>
+            <label class="xldate" for="xlTo">по</label><input class="sinp" type="date" id="xlTo" name="to" required>
+            <button type="submit" class="sbtn" id="xlBkGo" aria-labelledby="xlBkGo xlBkT">Скачать</button></div></form>
+        <div class="srow"><div><b id="xlUpT">Загрузить брони</b><span>Брони из таблицы появятся в расписании. Колонки — как в шаблоне</span></div>
+          <div class="xlctl"><a class="sbtn ghost" id="xlTpl" href="/api/admin/template.xlsx" download aria-labelledby="xlTpl xlUpT">Шаблон</a>
+            <button type="button" class="sbtn" id="xlUpBtn" data-xl="bookings" aria-labelledby="xlUpBtn xlUpT">Загрузить файл…</button></div></div>
+        <div class="srow"><div><b id="xlPrT">Цены залов</b><span>Скачайте, поправьте цены в таблице и загрузите обратно. На сайте меняются сразу</span></div>
+          <div class="xlctl"><a class="sbtn ghost" id="xlPrGet" href="/api/admin/prices.xlsx" download aria-labelledby="xlPrGet xlPrT">Скачать</a>
+            <button type="button" class="sbtn" id="xlPrBtn" data-xl="prices" aria-labelledby="xlPrBtn xlPrT">Загрузить файл…</button></div></div>
+        <div class="srow"><div><b id="xlGsT">База гостей</b><span id="xlGsNote">Имя, телефон, визиты, сумма. Это персональные данные: не пересылайте файл посторонним</span></div>
+          <div class="xlctl"><a class="sbtn" id="xlGsGet" href="/api/admin/guests.xlsx" download aria-labelledby="xlGsGet xlGsT" aria-describedby="xlGsNote">Скачать</a></div></div>
+        <input type="file" id="xlFile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+        <p class="smsg xlmsg" id="xlMsg" role="status"></p>
       </section>
 
       <section class="sgrp" id="s-acc"><h3>Учётная запись</h3>
@@ -98,7 +125,6 @@
       <section class="sgrp" id="s-help"><h3>Помощь</h3>
         <div class="srow"><div><b>Обучение</b><span>Пройти по шагам, что где находится в кабинете</span></div><button type="button" class="sbtn" id="tourBtn">Начать</button></div>
         <div class="srow"><div><b>Справка</b><span>Как подтверждать заявки, записывать гостей, работать с предоплатой</span></div><a class="sbtn" href="help.html" target="_blank" rel="noopener">Открыть</a></div>
-        <div class="srow"><div><b>Выгрузка в таблицу</b><span>Все брони выбранного месяца в Excel</span></div><button type="button" class="sbtn" id="csv">Выгрузить</button></div>
         <div class="skeys"><b>Горячие клавиши на компьютере</b>
           <dl><div><dt><kbd>/</kbd></dt><dd>поиск гостя</dd></div><div><dt><kbd>N</kbd></dt><dd>новая бронь</dd></div><div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>предыдущий и следующий день</dd></div><div><dt><kbd>T</kbd></dt><dd>сегодня</dd></div><div><dt><kbd>G</kbd></dt><dd>сетка или список</dd></div><div><dt><kbd>Esc</kbd></dt><dd>закрыть окно</dd></div></dl></div>
       </section>

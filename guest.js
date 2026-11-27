@@ -255,7 +255,7 @@
   const visDates = () => Array.from({ length: 7 }, (_, k) => addDays(C.today, st.dpage * 7 + k)).filter(s => offOf(s) <= horizon());
   function dayTile(s, cls) {
     const d = asDate(s), k = offOf(s), c = dayCache[s], n = c ? fitsDay(c.d) : null, wd = d.getUTCDay(), we = wd === 0 || wd === 5 || wd === 6;
-    const top = k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[wd];
+    const top = k === 0 ? '<span class="dl">сегодня</span><span class="ds">сег.</span>' : k === 1 ? '<span class="dl">завтра</span><span class="ds">завт.</span>' : WD[wd];   // 27.11 на узком экране — коротко, иначе слипается
     const lab = n === null ? '' : n ? `, подходит залов: ${n}` : ', под ваши условия мест нет';
     const meter = n === null ? '<span class="dm wait"></span>' : `<span class="dm"><s style="--f:${(n / C.halls.length).toFixed(2)}"></s></span>`;
     const note = n === null ? '' : n ? `<em>${n} ${n === 1 ? 'зал' : n < 5 ? 'зала' : 'залов'}</em>` : '<em>мест нет</em>';

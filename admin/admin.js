@@ -54,7 +54,7 @@
     const mxc = Math.max(1, ...Object.values(counts).filter(Number.isFinite));
     $('adays').innerHTML = Array.from({ length: 14 }, (_, k) => { const s = addDays(C.today, k), dd = asDate(s), wd = dd.getUTCDay(), n = counts[s];
       const mon = k > 0 && dd.getUTCDate() === 1 ? `<em class="admon">${MONN[dd.getUTCMonth()].toLowerCase()}</em>` : '';
-      return `<button type="button" class="ad${s === S.date ? ' on' : ''}${wd === 5 || wd === 6 || wd === 0 ? ' we' : ''}${n ? '' : ' none'}" data-goto="${s}" aria-label="${E(dayLabel(s))}: заявок ${req[s] || 0}, броней ${n ?? '…'}">${mon}<i>${k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[wd]}</i><b>${dd.getUTCDate()}</b>${req[s] ? `<u title="Новых заявок: ${req[s]}">${req[s]}</u>` : ''}<span class="adl"><span style="width:${n ? Math.max(6, n / mxc * 100) : 0}%"></span></span><small>${n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'бронь' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'брони' : 'броней'}` : 'свободно'}</small></button>`; }).join('');
+      return `<button type="button" class="ad${s === S.date ? ' on' : ''}${wd === 5 || wd === 6 || wd === 0 ? ' we' : ''}${n ? '' : ' none'}" data-goto="${s}" aria-label="${E(dayLabel(s))}: заявок ${req[s] || 0}, броней ${n ?? '…'}">${mon}<i>${k === 0 ? 'сегодня' : k === 1 ? 'завтра' : WD[wd]}</i><b>${dd.getUTCDate()}</b>${req[s] ? `<u title="Новых заявок: ${req[s]}">${req[s]}</u>` : ''}<span class="adl"><span style="width:${n ? Math.max(6, n / mxc * 100) : 0}%"></span></span><small><span class="adw">${n ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'бронь' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'брони' : 'броней'}` : 'свободно'}</span><span class="adn" aria-hidden="true">${n || '—'}</span></small></button>`; }).join('');
     $('today').hidden = S.date === C.today;
   }
 
@@ -214,7 +214,7 @@
     S.day = d;
     if (force || key !== S.last) { S.last = key; draw(); }
   }
-  const go = date => { S.date = date; $('pick').value = date; return load(true).catch(onErr); };
+  const go = date => { S.date = date; return load(true).catch(onErr); };
   function onErr(e) { if (e instanceof Unauth) return showLogin(); toast('Не получилось', e.message, 'alt'); }
   let tt;
   function toast(t, s, kind) {
@@ -307,8 +307,8 @@
       <span>${b.prepay_claim ? `Гость сообщил об оплате ${new Date(b.prepay_claim).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Проверьте поступление в приложении ${E(C.sbp.bank || 'банка')}${C.sbp.bank ? 'а' : ''}.` : 'Гость ещё не сообщил об оплате. Деньги придут на счёт, сайт их сам не видит.'}</span>
       <div class="mb"><button type="button" class="ppgot" data-pp="got">Деньги пришли</button><button type="button" data-pp="cancel">Отменить запрос</button></div></div>`;
     if (paid) return '';
-    const def = Math.min(C.sbp.prepay || 1000, b.total || C.sbp.prepay || 1000);
-    return `<div class="ppbox"><i>Предоплата по СБП</i><div class="pprow"><input id="ppA" type="number" min="100" step="100" inputmode="numeric" value="${def}" aria-label="Сумма предоплаты"><span>₽</span><button type="button" data-pp="ask">Попросить предоплату</button></div>
+    const fix = C.sbp.prepay || 1500;   // 27.11 сумма всегда одна, задаётся в настройках заведения
+    return `<div class="ppbox"><i>Предоплата по СБП</i><div class="pprow"><b>${rub(fix)}</b><button type="button" data-pp="ask">Попросить предоплату ${rub(fix)}</button></div>
       <span>${via ? `Гостю придёт кнопка «Оплатить по СБП» ${via} и на сайте в его брони.` : 'У гостя нет ни Telegram, ни уведомлений: после запроса отправьте ему ссылку сообщением (WhatsApp или SMS), она подставится в текст.'}</span></div>`;
   }
   async function details(id) {
@@ -523,11 +523,11 @@
   const markView = () => document.querySelectorAll('#viewSeg [data-defview]').forEach(b => b.classList.toggle('on', b.dataset.defview === S.view));
   let RULES = null;
   function rulesFill(r) { RULES = r; $('rCancel').value = String(r.cancelHours); if (![...$('rCancel').options].some(o => o.value === String(r.cancelHours))) $('rCancel').add(new Option(`${r.cancelHours} ч`, String(r.cancelHours)), null), $('rCancel').value = String(r.cancelHours);
-    $('rPrepay').value = r.prepay; $('rAsk').setAttribute('aria-checked', String(!!r.askAfterVisit)); $('rWait').setAttribute('aria-checked', String(!!r.waitlist)); $('rSave').disabled = true; }
-  const rulesNow = () => ({ cancelHours: +$('rCancel').value, prepay: +$('rPrepay').value, askAfterVisit: $('rAsk').getAttribute('aria-checked') === 'true', waitlist: $('rWait').getAttribute('aria-checked') === 'true' });
+    $('rAsk').setAttribute('aria-checked', String(!!r.askAfterVisit)); $('rWait').setAttribute('aria-checked', String(!!r.waitlist)); $('rSave').disabled = true; }
+  const rulesNow = () => ({ cancelHours: +$('rCancel').value, askAfterVisit: $('rAsk').getAttribute('aria-checked') === 'true', waitlist: $('rWait').getAttribute('aria-checked') === 'true' });
   function rulesDirty() { const a = rulesNow(); $('rSave').disabled = !RULES || Object.keys(a).every(k => a[k] === RULES[k]); $('rMsg').textContent = $('rSave').disabled ? '' : 'Есть несохранённые изменения'; $('rMsg').className = 'smsg'; }
   async function setOpen() {
-    const el = $('set'); ovTop(el); el.hidden = false; document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
+    const el = $('set'); ovTop(el); el.hidden = false; xlRangeInit(); document.body.classList.add('diron'); secMark('set'); markView(); drawSound();
     const ni = el.querySelector('.ovh'); if (ni) ni.outerHTML = navIn('set'); else el.querySelector('.swrap').insertAdjacentHTML('afterbegin', navIn('set'));
     try { const s = await api('/settings'); rulesFill(s.rules); $('accName').textContent = s.me.name; $('accLogin').textContent = `Вход: ${s.me.login}`;
       $('admList').innerHTML = s.admins.map(a => `<li><b>${E(a.name)}</b><span>${E(a.login)}</span>${a.login === s.me.login ? '<em>это вы</em>' : ''}</li>`).join(''); }
@@ -543,7 +543,9 @@
     if ($('pwNew').value !== $('pwNew2').value) { er.textContent = 'Новые пароли не совпадают'; return; }
     try { const r = await api('/password', { old: $('pwOld').value, new: $('pwNew').value }); $('pwForm').reset(); toast('Пароль изменён', r.closed ? `На других устройствах (${r.closed}) нужно войти заново` : 'Используйте его при следующем входе'); }
     catch (e) { er.textContent = e.message; } });
-  document.querySelectorAll('.snav a').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); const t = document.querySelector(a.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  document.querySelectorAll('.snav a').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); const t = document.querySelector(a.getAttribute('href')); if (!t) return;
+    t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    const h = t.querySelector('h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }));
 
   // ---------- клики ----------
   document.addEventListener('click', async ev => {
@@ -577,7 +579,7 @@
       catch (e) { onErr(e); }
       return; }
     if ((el = t.closest('[data-pp]'))) { const a = el.dataset.pp;
-      return quick(`/bookings/${S.cur.id}/prepay/${a}`, a === 'ask' ? { amount: +($('ppA') || {}).value || 0 } : {}, { ask: 'Попросили предоплату, гостю отправлено', got: 'Предоплата отмечена, гостю сообщили', cancel: 'Запрос предоплаты снят' }[a]); }
+      return quick(`/bookings/${S.cur.id}/prepay/${a}`, {}, { ask: 'Попросили предоплату, гостю отправлено', got: 'Предоплата отмечена, гостю сообщили', cancel: 'Запрос предоплаты снят' }[a]); }
     if ((el = t.closest('[data-ext]'))) return quick(`/bookings/${S.cur.id}/extend`, { by: +el.dataset.ext }, +el.dataset.ext > 0 ? 'Продлили на час' : 'Сократили на час');
     if ((el = t.closest('[data-send]'))) {
       const text = $('mText').value, n = digits(S.cur.phone), k = el.dataset.send;
@@ -642,7 +644,6 @@
     if (t.closest('#prev')) return go(addDays(S.date, -1));
     if (t.closest('#next')) return go(addDays(S.date, 1));
     if (t.closest('#today')) return go(C.today);
-    if (t.closest('#csv')) { location.href = `/api/admin/export.csv?from=${S.date.slice(0, 8)}01&to=${addDays(S.date.slice(0, 8) + '28', 4).slice(0, 8)}01`; return; }
     if (t.closest('#pushBtn')) {
       const P = window.CHP_PWA; if (!P) return;
       if (P.needsInstallForPush()) { P.install(); return; }
@@ -672,7 +673,8 @@
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') $('qres').hidden = true; if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('#dlg') && $('fErr') && ev.target.tagName === 'INPUT') saveBook(); });
   // 26.11 горячие клавиши (на компьютере): / поиск, N новая бронь, ←/→ дни, T сегодня, G сетка/список; русская раскладка тоже
   document.addEventListener('keydown', ev => {
-    if (!$('set').hidden) { if (ev.key === 'Escape' && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) setClose(); return; }
+    if (!$('calPop').hidden) return;   // открыт календарь: стрелки и буквы — его, а не кабинета
+    if (!$('set').hidden) { if (ev.key === 'Escape' && !$('dlg').open && !/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName)) setClose(); return; }   // Esc в окне закрывает только окно
     if (!$('dir').hidden) { if (ev.key === 'Escape') dirClose(); else if (ev.key === 'ArrowLeft') dirShift(-1); else if (ev.key === 'ArrowRight') dirShift(1); return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey || $('app').hidden || $('dlg').open || tour.on) return;
     const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
@@ -684,14 +686,159 @@
     else if (k === 't' || k === 'е') go(C.today);
     else if (k === 'g' || k === 'п') (S.view === 'grid' ? $('vList') : $('vGrid')).click();
   });
-  $('pick').addEventListener('change', () => { if ($('pick').value) go($('pick').value); });
-  // кнопка «Календарь»: открыть системный выбор даты по нажатию на всю кнопку.
-  // Невидимое поле даты лежит поверх кнопки, и клик приходится в него; Chrome по клику в поле только ставит курсор,
-  // поэтому открываем выбор даты сами при любом нажатии. С клавиатуры: Enter или пробел на поле.
-  const openPick = ev => { ev.preventDefault(); const p = $('pick'); if (!p.value) p.value = S.date || ''; try { p.showPicker(); } catch { p.focus(); } };
-  document.querySelector('.dcal').addEventListener('click', openPick);
-  $('pick').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') openPick(ev); });
-  $('dlg').addEventListener('close', () => { S.cur = null; });
+  // 27.11 календарь как у гостей (вместо системного выбора даты): месяц, любые даты, точка — есть подтверждённые брони.
+  // Доступность: кнопка с aria-expanded, окно role=dialog; при открытии фокус на выбранный день; стрелки ходят по дням
+  // (один день в порядке Tab — «плавающий» tabindex), PageUp/PageDown — месяц, Esc закрывает и возвращает фокус на кнопку.
+  // Шапка окна постоянная — перерисовывается только сетка, чтобы фокус на ‹ › не терялся. На телефоне — шторка снизу (модально).
+  const cal = { m: 0, focus: '', n: {} };
+  const pad2 = n => String(n).padStart(2, '0');
+  const monOf = s => { const d = asDate(s); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  const calPhone = () => matchMedia('(max-width:760px)').matches;
+  const calCount = s => s in counts ? counts[s] : cal.n[s];
+  function calDraw(moveFocus) {
+    const y = Math.floor(cal.m / 12), m = cal.m % 12, lead = (new Date(Date.UTC(y, m, 1, 12)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m + 1, 0, 12)).getUTCDate();
+    const inM = s => s && monOf(s) === cal.m, day = d => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    if (!inM(cal.focus)) cal.focus = inM(S.date) ? S.date : inM(C.today) ? C.today : day(1);
+    $('calTitle').textContent = `${MONN[m]} ${y}`;
+    let h = '<span aria-hidden="true"></span>'.repeat(lead);
+    for (let d = 1; d <= days; d++) {
+      const s = day(d), wd = asDate(s).getUTCDay(), n = calCount(s), td = s === C.today, on = s === S.date;
+      const lbl = `${dayLong(s)}${td ? ', сегодня' : ''}, ${n == null ? 'загружается' : n ? `броней: ${n}` : 'броней нет'}${on ? ', выбрано' : ''}`;
+      h += `<button type="button" class="cd${on ? ' on' : ''}${td ? ' td' : ''}${wd === 0 || wd === 5 || wd === 6 ? ' we' : ''}${s < C.today ? ' past' : ''}" data-cday="${s}" tabindex="${s === cal.focus ? 0 : -1}"${td ? ' aria-current="date"' : ''} aria-label="${E(lbl)}">${d}${n ? '<i aria-hidden="true"></i>' : ''}</button>`;
+    }
+    $('calGrid').innerHTML = h;
+    if (moveFocus) $('calGrid').querySelector(`[data-cday="${cal.focus}"]`)?.focus();
+    calLoad();
+  }
+  // сколько броней в днях показанного месяца (первые 14 дней уже знает лента дней)
+  async function calLoad() {
+    const mm = cal.m, y = Math.floor(mm / 12), m = mm % 12, days = new Date(Date.UTC(y, m + 1, 0, 12)).getUTCDate();
+    const need = Array.from({ length: days }, (_, k) => `${y}-${pad2(m + 1)}-${pad2(k + 1)}`).filter(s => calCount(s) == null);
+    if (!need.length) return;
+    await Promise.all(need.map(s => api(`/day?date=${s}`).then(x => { cal.n[s] = x.bookings.filter(b => b.status === 'confirmed').length; }).catch(() => { cal.n[s] = 0; })));
+    if ($('calPop').hidden || cal.m !== mm) return;
+    const had = $('calGrid').contains(document.activeElement); calDraw(had);
+  }
+  function calOpen(on, refocus) {
+    const p = $('calPop'); if (on === !p.hidden) return;
+    p.hidden = !on; $('calBtn').setAttribute('aria-expanded', on);
+    const modal = on && calPhone(); document.body.classList.toggle('calopen', on);
+    if (modal) p.setAttribute('aria-modal', 'true'); else p.removeAttribute('aria-modal');
+    if (on) { cal.m = monOf(S.date || C.today); cal.focus = S.date; calDraw(true); }
+    else if (refocus) $('calBtn').focus();
+  }
+  $('calBtn').addEventListener('click', () => calOpen($('calPop').hidden));
+  $('calX').addEventListener('click', () => calOpen(false, true));
+  $('calDim').addEventListener('click', () => calOpen(false, true));
+  $('calPop').addEventListener('click', ev => {
+    const cm = ev.target.closest('[data-cm]'); if (cm) { cal.m += +cm.dataset.cm; cal.focus = ''; calDraw(false); return; }
+    const d = ev.target.closest('[data-cday]'); if (d) { calOpen(false, true); go(d.dataset.cday); }
+  });
+  document.addEventListener('click', ev => { if (!$('calPop').hidden && !ev.target.closest('#calPop, #calBtn, #calDim')) calOpen(false); });
+  // на компьютере Tab за пределы окна закрывает его (фокус не трогаем)
+  $('calPop').addEventListener('focusout', ev => { const r = ev.relatedTarget; if (!calPhone() && r && !$('calPop').contains(r) && r !== $('calBtn')) calOpen(false); });
+  $('calPop').addEventListener('keydown', ev => {
+    const k = ev.key;
+    if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); calOpen(false, true); return; }
+    if (k === 'Tab' && $('calPop').hasAttribute('aria-modal')) {   // телефон: Tab по кругу внутри шторки
+      const f = [...$('calPop').querySelectorAll('button')].filter(b => b.offsetParent && b.tabIndex >= 0);
+      if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+      return;
+    }
+    const cur = ev.target.closest && ev.target.closest('[data-cday]'); if (!cur) return;
+    const s = cur.dataset.cday, wd = (asDate(s).getUTCDay() + 6) % 7;
+    const sameDayIn = dm => { const t = monOf(s) + dm, yy = Math.floor(t / 12), mo = t % 12, last = new Date(Date.UTC(yy, mo + 1, 0, 12)).getUTCDate();
+      return `${yy}-${pad2(mo + 1)}-${pad2(Math.min(asDate(s).getUTCDate(), last))}`; };
+    const to = { ArrowLeft: addDays(s, -1), ArrowRight: addDays(s, 1), ArrowUp: addDays(s, -7), ArrowDown: addDays(s, 7),
+      Home: addDays(s, -wd), End: addDays(s, 6 - wd), PageUp: sameDayIn(-1), PageDown: sameDayIn(1) }[k];
+    if (!to) return;
+    ev.preventDefault(); ev.stopPropagation();
+    cal.focus = to;
+    if (monOf(to) !== cal.m) { cal.m = monOf(to); calDraw(true); }
+    else { $('calGrid').querySelectorAll('[data-cday]').forEach(b => b.tabIndex = b.dataset.cday === to ? 0 : -1); $('calGrid').querySelector(`[data-cday="${to}"]`).focus(); }
+  });
+  $('dlg').addEventListener('close', () => { S.cur = null; xlClosed(); });
+
+  // ---------- 27.11 Excel: выгрузка и загрузка (Настройки → Excel) ----------
+  // Загрузка в два шага: файл → сервер проверяет и ничего не пишет → окно с отчётом → «Добавить» / «Сохранить» → тот же файл с write=1.
+  // Доступность: кнопка на время проверки не отключается (aria-disabled, иначе теряется фокус), окно открывается на заголовке,
+  // после закрытия фокус возвращается на кнопку, итог — в постоянную область статуса группы (#xlMsg).
+  const XLT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const xl = { kind: '', file: null, opener: null, busy: false, after: '' };
+  const xlSay = (t, bad) => { const m = $('xlMsg'); m.textContent = ''; m.className = 'smsg xlmsg' + (bad ? ' bad' : t ? ' ok' : ''); setTimeout(() => { m.textContent = t; }, 60); };
+  function xlRangeInit() {
+    const d = S.date || C.today, a = d.slice(0, 8) + '01', z = addDays(addDays(a, 32).slice(0, 8) + '01', -1);
+    if (!$('xlFrom').value) $('xlFrom').value = a; if (!$('xlTo').value) $('xlTo').value = z;
+    $('xlTo').min = $('xlFrom').value; $('xlFrom').max = $('xlTo').value;
+  }
+  ['xlFrom', 'xlTo'].forEach(id => $(id).addEventListener('change', () => { $('xlTo').min = $('xlFrom').value; $('xlFrom').max = $('xlTo').value; $('xlTo').removeAttribute('aria-invalid'); }));
+  $('xlRange').addEventListener('submit', ev => {
+    const a = $('xlFrom').value, z = $('xlTo').value;
+    if (!a || !z) { ev.preventDefault(); xlSay('Ошибка: укажите обе даты.', true); return; }
+    if (a > z) { ev.preventDefault(); $('xlTo').setAttribute('aria-invalid', 'true'); xlSay('Ошибка: дата «по» раньше даты «с».', true); return; }
+    ev.preventDefault();   // отправка форм запрещена правилами безопасности сайта (form-action 'none') — скачиваем по адресу
+    location.href = `/api/admin/export.xlsx?from=${a}&to=${z}`;
+    xlSay(`Скачиваю брони с ${a.split('-').reverse().join('.')} по ${z.split('-').reverse().join('.')}.`);
+  });
+  const xlBusy = (btn, on, text) => { xl.busy = on; if (!btn) return; if (on) { btn.dataset.txt = btn.textContent; btn.textContent = text; btn.setAttribute('aria-disabled', 'true'); } else { btn.textContent = btn.dataset.txt || btn.textContent; btn.removeAttribute('aria-disabled'); } };
+  document.querySelectorAll('[data-xl]').forEach(b => b.addEventListener('click', () => { if (xl.busy) return; xl.kind = b.dataset.xl; xl.opener = b; $('xlFile').value = ''; $('xlFile').click(); }));
+  async function xlSend(write) {
+    const f = xl.file, type = /\.csv$/i.test(f.name) ? 'text/csv' : XLT;
+    const r = await fetch(`/api/admin/import/${xl.kind}${write ? '?write=1' : ''}`, { method: 'POST', headers: { 'content-type': type }, body: f });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Unauth();
+    if (!r.ok) throw new Error(j.message || 'Нет связи, попробуйте ещё раз');
+    return j;
+  }
+  $('xlFile').addEventListener('change', async () => {
+    const f = $('xlFile').files[0]; if (!f) return;
+    if (f.size > 1024 * 1024) { xlSay('Ошибка: файл больше 1 МБ. Разбейте его на части.', true); return; }
+    xl.file = f; xlBusy(xl.opener, true, 'Проверяю…'); xlSay(`Проверяю файл «${f.name}»…`);
+    try { const r = await xlSend(false); xlBusy(xl.opener, false); xlSay(''); xlReport(r); }
+    catch (e) { xlBusy(xl.opener, false); if (e instanceof Unauth) return onErr(e); xlSay('Ошибка: ' + e.message, true); }
+  });
+  const rubX = n => Math.round(n).toLocaleString('ru') + ' ₽';
+  const dRu = d => d.split('-').reverse().join('.');
+  function xlReport(r) {
+    const name = E(xl.file.name), isB = xl.kind === 'bookings';
+    let h = `<h2 class="dt" id="dlgT" tabindex="-1">Проверка файла «${name}»</h2>`, sum, go = '';
+    if (isB) {
+      sum = r.ok ? `Добавится ${r.ok} ${r.ok % 10 === 1 && r.ok % 100 !== 11 ? 'бронь' : [2, 3, 4].includes(r.ok % 10) && ![12, 13, 14].includes(r.ok % 100) ? 'брони' : 'броней'} из ${r.total}.` : `Ни одна из ${r.total} строк не добавится.`;
+      if (r.skipped.length) sum += ` Пропущено: ${r.skipped.length}.`;
+      h += `<p id="dlgD">${sum}${r.ok ? ' Пока ничего не сохранено.' : ' Исправьте файл и загрузите снова.'}</p>`;
+      if (r.skipped.length) h += `<h3 class="sh3">Пропущено строк: ${r.skipped.length}</h3><ul class="xllist">${r.skipped.map(x => `<li>Строка ${x.line}: ${E(x.why)}</li>`).join('')}</ul>`;
+      if (r.items.length) h += `<table class="xltab"><caption>Будут добавлены: ${r.ok}${r.items.length < r.ok ? `, показаны первые ${r.items.length}` : ''}</caption>
+        <thead><tr><th scope="col">Дата</th><th scope="col">Зал</th><th scope="col">Начало</th><th scope="col">Часов</th><th scope="col">Имя</th><th scope="col">Сумма, ₽</th></tr></thead>
+        <tbody>${r.items.map(x => `<tr><th scope="row">${dRu(x.date)}</th><td>${E(x.hall)}</td><td>${x.start}</td><td>${x.hours}</td><td>${E(x.name || '—')}</td><td>${rubX(x.total)}</td></tr>`).join('')}</tbody></table>`;
+      if (r.ok) go = `<button type="button" class="btn" id="xlSave">Добавить ${r.ok} ${r.ok % 10 === 1 && r.ok % 100 !== 11 ? 'бронь' : [2, 3, 4].includes(r.ok % 10) && ![12, 13, 14].includes(r.ok % 100) ? 'брони' : 'броней'}</button>`;
+      xl.after = `Добавлено броней: ${r.ok}.`;
+    } else {
+      sum = r.errors.length ? `В файле ошибки: ${r.errors.length}. Цены не изменятся — исправьте файл и загрузите снова.` : r.changes.length ? `Изменится цен: ${r.changes.length}. Пока ничего не сохранено.` : 'Цены в файле такие же, как сейчас. Менять нечего.';
+      h += `<p id="dlgD">${sum}</p>`;
+      if (r.errors.length) h += `<h3 class="sh3">Ошибки</h3><ul class="xllist">${r.errors.map(x => `<li>Строка ${x.line}: ${E(x.why)}</li>`).join('')}</ul>`;
+      if (r.changes.length) h += `<h3 class="sh3">${r.errors.length ? 'Изменения (после исправления ошибок)' : 'Изменения цен'}</h3><ul class="xllist">${r.changes.map(c => `<li><b>${E(c.hall)}</b>, ${E(c.what)}: ${E(c.from)} на <b>${E(c.to)}</b></li>`).join('')}</ul>`;
+      if (!r.errors.length && r.changes.length) go = '<button type="button" class="btn" id="xlSave">Сохранить цены</button>';
+      xl.after = 'Цены сохранены. На сайте уже новые.';
+    }
+    h += `<p class="err" id="xlErr" role="alert"></p><div class="row">${go}<button type="button" class="btn g" id="xlCancel">${go ? 'Отмена' : 'Закрыть'}</button></div>`;
+    xl.open = true; openDlg(h);
+    $('dlg').setAttribute('aria-labelledby', 'dlgT'); $('dlg').setAttribute('aria-describedby', 'dlgD'); $('dlgT').focus();
+  }
+  function xlClosed() {
+    if (!xl.open) return; xl.open = false; $('dlg').removeAttribute('aria-labelledby'); $('dlg').removeAttribute('aria-describedby');
+    const o = xl.opener; if (o) setTimeout(() => o.focus(), 0);
+    if (xl.done) { xl.done = false; setTimeout(() => xlSay(xl.after), 150); }
+  }
+  $('dlg').addEventListener('cancel', ev => { if (xl.open && xl.busy) ev.preventDefault(); });   // пока сохраняем, Esc не закрывает
+  $('dlgBody').addEventListener('click', async ev => {
+    if (!xl.open) return;
+    if (ev.target.closest('#xlCancel')) { if (!xl.busy) closeDlg(); return; }
+    const b = ev.target.closest('#xlSave'); if (!b || xl.busy) return;
+    xlBusy(b, true, 'Сохраняю…'); $('xlErr').textContent = '';
+    try { await xlSend(true); xl.busy = false; xl.done = true; closeDlg(); if (xl.kind === 'bookings') { load(true).catch(onErr); loadCounts().catch(() => {}); } else C = { ...C, ...(await api('/api/public/config').catch(() => ({}))) }; }
+    catch (e) { xlBusy(b, false); if (e instanceof Unauth) return onErr(e); $('xlErr').textContent = 'Ошибка: ' + e.message; }
+  });
 
   // ---------- 26.11 обучение администратора: экскурсия по кабинету по шагам (Артём: «чтобы прошёл по шагам, что где находится») ----------
   // Подсвечивает место на странице, рядом карточка с объяснением. Шаги, чьих мест сейчас не видно (например, «Сейчас в залах» ночью), пропускаются.
@@ -758,7 +905,7 @@
   function showLogin() { clearInterval(timer); $('app').hidden = true; $('login').hidden = false; $('set').hidden = true; $('dir').hidden = true; document.body.classList.remove('diron'); }
   function showApp(name) {
     $('login').hidden = true; $('app').hidden = false; $('who').textContent = name; drawClock();
-    S.date = S.date || C.today; $('pick').value = S.date; S.seen = null; drawSound();
+    S.date = S.date || C.today; S.seen = null; drawSound();
     load(true).then(() => { if (!store.get('tour', 0)) setTimeout(() => tour.start(), 900); }).catch(onErr); loadCounts().catch(() => {});   // 26.11 первый вход — обучение
     let tick = 0; clearInterval(timer); timer = setInterval(() => { if (!$('dlg').open) { load().catch(onErr); if (++tick % 8 === 0) loadCounts().catch(() => {}); } else if (!document.hidden) api(`/day?date=${S.date}`).then(d => { const f = d.pending.filter(q => q.status === 'request' && S.seen && !S.seen.has(q.id)); if (f.length) { f.forEach(q => S.seen.add(q.id)); alertNew(f); } }).catch(() => {}); }, 7000);
   }
