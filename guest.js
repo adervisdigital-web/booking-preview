@@ -552,12 +552,13 @@
     if (n < want && st.dur < 99) toast(`С ${hh(i)}:00 свободно ${n} ${hrsWord(n)}`, `Дальше зал занят`, 'alt');
   }
 
-  const goTo = id => { const el = $(id); if (!el) return; el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); };
+  const see = id => { window.appNav && appNav.show(id); return $(id); };   // в приложении сначала открыть экран блока (appnav.js)
+  const goTo = id => { const el = see(id); if (!el) return; el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); };
   async function openHall(id, date, preselect) {
     st.date = date; st.sel = null; drawDays();
     await loadDay();
     pickHall(id, false);
-    $('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    see('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   }
   const form = on => { document.body.classList.toggle('form', on); if (!on) $('err').textContent = ''; };
   function drawSum() {
@@ -591,7 +592,7 @@
   }
   async function checkLogin(nonce) {
     try { const s = await api(`/login/${encodeURIComponent(nonce)}`);
-      if (s.done) { gForm(false); st.gNonce = null; await loadMe(); await loadMine(); toast('Вы вошли', `Брони по номеру ${s.phone}`, 'ok'); $('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); hit('login'); }
+      if (s.done) { gForm(false); st.gNonce = null; await loadMe(); await loadMine(); toast('Вы вошли', `Брони по номеру ${s.phone}`, 'ok'); see('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); hit('login'); }
     } catch (e) { if (e.status === 404) { gForm(false); toast('Вход устарел', 'Нажмите «Мои брони» ещё раз', 'alt'); } }
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && st.gNonce && document.body.classList.contains('gform')) checkLogin(st.gNonce); });
@@ -643,7 +644,7 @@
       wStore.set([...wStore.get(), r.token]); prefs.set({ name: $('wName').value.trim(), tel: $('wTel').value });
       wForm(false); hit('wait:sent');
       toast('Вы в листе ожидания', 'Включите уведомления на телефон, чтобы не пропустить', 'ok');
-      await loadMine(); $('mine').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      await loadMine(); see('mine').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
     } catch (e) {
       if (e.code === 'free') { wForm(false); await loadDay(); tap(w.id, w.a); toast('Это время уже свободно', 'Можно сразу оставить заявку', 'ok'); }
       else $('wErr').textContent = e.message;
@@ -653,9 +654,9 @@
   async function bookFromWait(token) {
     const w = st.waits.find(x => x.token === token) || { ...(await api(`/waitlist/${encodeURIComponent(token)}`)), token };
     st.date = w.date; st.sel = null; drawDays(); await loadDay();
-    for (let k = w.start; k < w.start + w.hours; k++) if (taken(w.hall_id, k)) { pickHall(w.hall_id, false); toast('Время снова заняли', 'Выберите другое или позвоните нам', 'alt'); $('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); return; }
+    for (let k = w.start; k < w.start + w.hours; k++) if (taken(w.hall_id, k)) { pickHall(w.hall_id, false); toast('Время снова заняли', 'Выберите другое или позвоните нам', 'alt'); see('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); return; }
     st.pick = w.hall_id; st.sel = { id: w.hall_id, a: w.start, b: w.start + w.hours - 1 }; st.wait = token;
-    drawSlots(); drawBar(); $('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); openForm();
+    drawSlots(); drawBar(); see('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); openForm();
   }
   const cbForm = on => { document.body.classList.toggle('cbform', on); if (!on) $('cbErr').textContent = ''; else setTimeout(() => $('cbName').focus({ preventScroll: true }), 300); };
   async function sendCb(ev) {
@@ -677,7 +678,7 @@
       store.set([...store.get(), r.token]); prefs.set({ name: $('fName').value.trim(), tel: $('fTel').value });
       st.mine.push(r); st.sel = null; form(false); drawMine(); hit('book:sent');
       toast('Заявка отправлена', 'Ответ появится здесь, в «Ваших бронях»', '');
-      $('mine').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      see('mine').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
       const card = $('mine').querySelector('.m'); if (card) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
       await Promise.all([loadDay(), loadWall()]);
     } catch (e) {
@@ -909,9 +910,9 @@
       await loadMe(); await Promise.all([loadDay(), loadMine()]);
       loadAvail().catch(() => {});
     } catch (e) { toast('Нет связи', e.message, 'alt'); }
-    if (link) $('book').scrollIntoView();
-    if (rl && /^[\w-]{10,40}$/.test(rl)) { const q = st.mine.find(x => x.token === rl); if (q && q.ended && q.status === 'confirmed') { $('mine').scrollIntoView(); openRate(rl); } }
-    if (wl && /^[\w-]{10,40}$/.test(wl)) { const w = st.waits.find(x => x.token === wl); if (w && w.free) bookFromWait(wl).catch(() => {}); else $('mine').scrollIntoView(); }
+    if (link) see('book').scrollIntoView();
+    if (rl && /^[\w-]{10,40}$/.test(rl)) { const q = st.mine.find(x => x.token === rl); if (q && q.ended && q.status === 'confirmed') { see('mine').scrollIntoView(); openRate(rl); } }
+    if (wl && /^[\w-]{10,40}$/.test(wl)) { const w = st.waits.find(x => x.token === wl); if (w && w.free) bookFromWait(wl).catch(() => {}); else see('mine').scrollIntoView(); }
     setInterval(() => { if (document.hidden || document.body.classList.contains('form')) return; loadDay().catch(() => {}); loadMine().catch(() => {}); loadWall().catch(() => {}); loadAvail().catch(() => {}); }, 20000);
   })();
 })();
